@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mensch ärgere dich nicht</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:linear-gradient(#d9f2ff,#ffe1f0)}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+.panel{position:absolute;background:rgba(255,255,255,.88);border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.12);color:#5a2a66}
+.pl{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;font-weight:bold;font-size:15px;margin:3px 0;white-space:nowrap;overflow:hidden}
+.pl.cur{background:#ffe9f4;box-shadow:inset 0 0 0 3px #ff5fa8}
+.pl.off{opacity:.35}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);flex:none}
+.tag{margin-left:auto;font-size:12px;color:#a07aa0}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:16px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.2);border:0;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.ov{position:absolute;inset:0;background:rgba(60,20,80,.55);display:none;align-items:center;justify-content:center}
+.ov .box{background:#fff;border-radius:24px;padding:16px 26px;text-align:center;color:#5a2a66;box-shadow:0 8px 0 rgba(0,0,0,.2);min-width:330px}
+.ov h2{margin:0 0 6px;font-size:28px;color:#ff4f9a}
+.ov .col{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:12px}
+.ov .btn{position:static;width:230px;height:44px;font-size:18px}
+.srow{display:flex;align-items:center;gap:10px;margin:6px 0}
+.srow .ani{width:40px;height:40px}
+.srow input{width:150px;height:34px;border-radius:10px;border:2px solid #e3cdea;font:bold 16px "Trebuchet MS",sans-serif;color:#5a2a66;padding:0 8px}
+.srow .kind{width:120px;height:34px;border-radius:10px;font-size:15px;position:static}
+#setup .box{padding:12px 22px}
+#setup .row2{display:flex;gap:12px;justify-content:center;margin-top:8px}
+#setup .row2 .btn{position:static;width:190px;height:42px;font-size:17px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="panel" id="plist" style="left:16px;top:16px;width:206px;padding:8px 8px"></div>
+  <div class="panel" style="left:596px;top:16px;width:190px;height:150px;padding:12px;text-align:center"><div id="who" style="font-size:18px;font-weight:bold">&nbsp;</div><div id="msg" style="font-size:15px;margin-top:8px">&nbsp;</div><div id="msg2" style="font-size:13px;margin-top:8px;color:#a07aa0">&nbsp;</div></div>
+  <button class="btn" id="pause" style="left:16px;bottom:14px;width:96px;height:42px;background:#8e7bff;font-size:16px">‖ Pause</button>
+  <div class="ov" id="o-pause"><div class="box"><h2>Pause</h2><div class="col">
+    <button class="btn" id="p-go" style="background:#3fc77a">Weiter</button>
+    <button class="btn" id="p-new" style="background:#ffb04a">Neues Spiel</button>
+    <button class="btn" id="p-home" style="background:#8e7bff">◀ Zur Spielewelt</button></div></div></div>
+  <div class="ov" id="o-win"><div class="box"><h2 id="w-t">Gewonnen!</h2><canvas id="w-c" style="width:90px;height:90px;display:block;margin:auto"></canvas><div class="col">
+    <button class="btn" id="w-new" style="background:#3fc77a">Nochmal</button>
+    <button class="btn" id="w-home" style="background:#8e7bff">◀ Zur Spielewelt</button></div></div></div>
+  <div class="ov" id="setup"><div class="box"><h2>Mensch ärgere dich nicht</h2><div id="srows"></div>
+    <div class="row2"><button class="btn" id="s-home" style="background:#8e7bff">◀ Spielewelt</button><button class="btn" id="s-go" style="background:#3fc77a">Los geht's!</button></div>
+    <div class="row2" id="s-controw" style="display:none"><button class="btn" id="s-cont" style="background:#ffb04a;width:392px">Altes Spiel weiterspielen</button></div></div></div>
+</div>
+<script src="squishy-art.js"></script>
+<script src="tiere.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function fit() { const k = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`; }
+addEventListener("resize", fit); fit();
+const D = 2.5, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d"); c.scale(D, D);
+function hi(el, w, h) { el.width = w * D; el.height = h * D; const g = el.getContext("2d"); g.scale(D, D); return g; }
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .2, slide = 0, when = 0) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const sHop = () => tone(520, .08, "triangle", .12, 200);
+const sDice = () => { for (let i = 0; i < 5; i++) tone(200 + Math.random() * 300, .04, "square", .05, 0, i * .07); };
+const sOut = () => { tone(300, .25, "sine", .2, -200); tone(700, .2, "triangle", .1, -400, .1); };
+const sSix = () => { tone(660, .1, "triangle", .15); tone(880, .15, "triangle", .15, 0, .1); };
+const sWin = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, "triangle", .18, 0, i * .14));
+
+// ---------- Brett
+const NAMES = ["Füchse", "Mäuse", "Pferde", "Affen"], EMO = ["🦊", "🐭", "🐴", "🐵"];
+const BX = 235, BY = 18, S = 30;
+const P = [[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[6,1],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[10,4],[10,5],[10,6],[9,6],[8,6],[7,6],[6,6],[6,7],[6,8],[6,9],[6,10],[5,10],[4,10],[4,9],[4,8],[4,7],[4,6],[3,6],[2,6],[1,6],[0,6],[0,5]];
+const HOUSE = [[[0,0],[1,0],[0,1],[1,1]],[[9,0],[10,0],[9,1],[10,1]],[[9,9],[10,9],[9,10],[10,10]],[[0,9],[1,9],[0,10],[1,10]]];
+const GOAL = [[[1,5],[2,5],[3,5],[4,5]],[[5,1],[5,2],[5,3],[5,4]],[[9,5],[8,5],[7,5],[6,5]],[[5,9],[5,8],[5,7],[5,6]]];
+const cxy = ([x, y]) => [BX + x * S + S / 2, BY + y * S + S / 2];
+const board = document.createElement("canvas");
+(function drawBoard() {
+  const g = hi(board, 800, 370);
+  g.fillStyle = lin(g, 0, 0, 0, 370, ["#d9f2ff", "#ffe1f0"]); g.fillRect(0, 0, 800, 370);
+  g.fillStyle = "rgba(255,255,255,.4)"; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc((i * 137) % 800, (i * 71) % 370, 3 + (i % 5) * 3, 0, 7); g.fill(); }
+  g.save(); g.shadowColor = "rgba(80,40,100,.25)"; g.shadowBlur = 14; g.shadowOffsetY = 6; rrp(g, BX - 10, BY - 10, S * 11 + 20, S * 11 + 20, 24); g.fillStyle = "#fff7ec"; g.fill(); g.restore();
+  for (let p = 0; p < 4; p++) { const [x0, y0] = cxy(HOUSE[p][0]); g.fillStyle = TEAM[p][0]; g.globalAlpha = .35; rrp(g, x0 - S / 2 - 4, y0 - S / 2 - 4, S * 2 + 8, S * 2 + 8, 14); g.fill(); g.globalAlpha = 1; }
+  const field = (xy, fill, ring) => { const [x, y] = cxy(xy); g.beginPath(); g.arc(x, y, 12, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = ring || "rgba(120,80,120,.35)"; g.stroke(); };
+  g.strokeStyle = "rgba(160,120,160,.25)"; g.lineWidth = 4; g.beginPath(); P.forEach((q, i) => { const [x, y] = cxy(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke();
+  P.forEach((q, i) => field(q, i % 10 === 0 ? TEAM[i / 10][0] : "#ffffff", i % 10 === 0 ? TEAM[i / 10][1] : null));
+  for (let p = 0; p < 4; p++) { GOAL[p].forEach(q => field(q, TEAM[p][0], TEAM[p][1])); HOUSE[p].forEach(q => field(q, "#ffffff", TEAM[p][1])); }
+  // Pfeile am Start
+  for (let p = 0; p < 4; p++) { const [x, y] = cxy(P[p * 10]); g.fillStyle = TEAM[p][1]; g.font = "bold 12px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText("A", x, y + 1); }
+  const [mx, my] = cxy([5, 5]); g.fillStyle = "#fff"; star(g, mx, my, 13); g.fillStyle = "#ffd23a"; star(g, mx, my, 10);
+})();
+
+// ---------- Würfel
+const DX = 650, DY = 196, DS = 78;
+function drawDice(x, y, s, n, col, rot) {
+  c.save(); c.translate(x + s / 2, y + s / 2); c.rotate(rot || 0); c.translate(-s / 2, -s / 2);
+  c.save(); c.shadowColor = "rgba(0,0,0,.25)"; c.shadowBlur = 10; c.shadowOffsetY = 5; rrp(c, 0, 0, s, s, s * .22); c.fillStyle = "#fff"; c.fill(); c.restore();
+  c.lineWidth = 3; c.strokeStyle = col; rrp(c, 0, 0, s, s, s * .22); c.stroke();
+  const pip = [[], [[.5, .5]], [[.25, .25], [.75, .75]], [[.25, .25], [.5, .5], [.75, .75]], [[.25, .25], [.75, .25], [.25, .75], [.75, .75]], [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], [[.25, .25], [.75, .25], [.25, .5], [.75, .5], [.25, .75], [.75, .75]]][n] || [];
+  c.fillStyle = "#3a2030"; for (const [a, b] of pip) { c.beginPath(); c.arc(a * s, b * s, s * .09, 0, 7); c.fill(); }
+  c.restore();
+}
+
+// ---------- Spieler / Einstellungen
+// kind: "mensch" | "computer" | "aus"
+let setup = [{ name: "Isabel", kind: "mensch" }, { name: "Mäuse", kind: "computer" }, { name: "Pferde", kind: "computer" }, { name: "Affen", kind: "aus" }];
+try { const s = JSON.parse(localStorage.getItem("ludo-setup")); if (s && s.length === 4) setup = s; } catch (e) { }
+const KINDS = ["mensch", "computer", "aus"], KLBL = { mensch: "👤 Mensch", computer: "🤖 Computer", aus: "— aus —" }, KCOL = { mensch: "#3fc77a", computer: "#8e7bff", aus: "#c9b8cf" };
+function buildSetup() {
+  const box = $("srows"); box.innerHTML = "";
+  setup.forEach((p, i) => {
+    const r = document.createElement("div"); r.className = "srow";
+    const a = document.createElement("canvas"); a.className = "ani"; const g = hi(a, 40, 40); animal(g, i, 20, 38, 1.15);
+    const inp = document.createElement("input"); inp.value = p.name; inp.maxLength = 12; inp.oninput = () => { p.name = inp.value; };
+    const b = document.createElement("button"); b.className = "btn kind";
+    const lb = () => { b.textContent = KLBL[p.kind]; b.style.background = KCOL[p.kind]; inp.disabled = p.kind === "aus"; r.style.opacity = p.kind === "aus" ? .5 : 1; };
+    b.onclick = () => { p.kind = KINDS[(KINDS.indexOf(p.kind) + 1) % 3]; lb(); };
+    lb(); r.append(a, inp, b); box.append(r);
+  });
+}
+
+// ---------- Spielzustand
+// pos: -1 Haus, 0..39 Schritte ab eigenem Start, 40..43 Ziel
+let note = "", G = null, state = "setup", anim = null, dice = { n: 6, roll: 0 }, moves = [], waitT = 0, time = 0, parts = [];
+function newGame() {
+  const players = setup.map((p, i) => ({ name: (p.name || NAMES[i]).trim() || NAMES[i], kind: p.kind, pos: [-1, -1, -1, -1] }));
+  if (players.filter(p => p.kind !== "aus").length < 2) { $("msg").textContent = "Mindestens 2 Spieler!"; return false; }
+  G = { players, cur: players.findIndex(p => p.kind !== "aus"), tries: 0 };
+  try { localStorage.setItem("ludo-setup", JSON.stringify(setup)); } catch (e) { }
+  startTurn(); return true;
+}
+function save() { try { localStorage.setItem("ludo-spiel", G ? JSON.stringify(G) : ""); } catch (e) { } }
+function absOf(p, rel) { return (p * 10 + rel) % 40; }
+function whoOn(abs) { // Figur auf Weg-Feld
+  for (let p = 0; p < 4; p++) { const pl = G.players[p]; if (pl.kind === "aus") continue; for (let k = 0; k < 4; k++) { const r = pl.pos[k]; if (r >= 0 && r < 40 && absOf(p, r) === abs) return [p, k]; } }
+  return null;
+}
+function legalMoves(p, n) {
+  const pl = G.players[p], res = [];
+  const home = pl.pos.map((r, k) => r < 0 ? k : -1).filter(k => k >= 0);
+  const startOcc = whoOn(absOf(p, 0)), ownStart = startOcc && startOcc[0] === p;
+  for (let k = 0; k < 4; k++) {
+    const r = pl.pos[k]; let to;
+    if (r < 0) { if (n !== 6 || ownStart) continue; to = 0; }
+    else {
+      to = r + n; if (to > 43) continue;
+      if (to >= 40) { // im Ziel nicht überspringen
+        let blocked = false; for (let q = Math.max(40, r + 1); q <= to; q++) if (pl.pos.includes(q)) blocked = true;
+        if (blocked) continue;
+      } else { const o = whoOn(absOf(p, to)); if (o && o[0] === p) continue; }
+    }
+    res.push({ k, from: r, to });
+  }
+  // Pflicht: bei 6 rauskommen, Startfeld freimachen
+  if (n === 6 && home.length && !ownStart) { const out = res.filter(m => m.from < 0); if (out.length) return [out[0]]; }
+  if (ownStart && home.length) { const clear = res.filter(m => m.from === 0); if (clear.length) return clear; }
+  return res;
+}
+function onTrack(p) { return G.players[p].pos.some(r => r >= 0 && r < 40); }
+function canMoveAny(p) { for (let n = 1; n <= 6; n++) if (legalMoves(p, n).some(m => m.from >= 0)) return true; return false; }
+function startTurn() {
+  G.tries = 0; dice.roll = 0; state = "roll"; save(); ui(note); note = "";
+  if (G.players[G.cur].kind === "computer") waitT = .7;
+}
+function nextPlayer() {
+  do { G.cur = (G.cur + 1) % 4; } while (G.players[G.cur].kind === "aus");
+  startTurn();
+}
+function rollDice() {
+  if (state !== "roll") return;
+  audio(); sDice(); state = "rolling"; dice.roll = .6; ui();
+}
+function afterRoll() {
+  const p = G.cur, n = dice.n; G.tries++;
+  if (n === 6) sSix();
+  moves = legalMoves(p, n);
+  if (!moves.length) {
+    const three = !canMoveAny(p) && G.tries < 3;
+    if (three) { state = "roll"; ui(n === 6 ? "" : "Nochmal würfeln! (" + G.tries + "/3)"); if (G.players[p].kind === "computer") waitT = .8; return; }
+    state = "wait"; ui("Kein Zug möglich."); waitT = 1.1; return;
+  }
+  if (G.players[p].kind === "computer") { state = "cpu"; waitT = .7; ui(); return; }
+  if (moves.length === 1 && moves[0].from < 0) { state = "pick"; ui(); return; }
+  state = "pick"; ui();
+}
+function cpuPick() {
+  // leicht: oft zufällig, sonst kleine Vorlieben
+  if (Math.random() < .55) return moves[Math.floor(Math.random() * moves.length)];
+  let best = null, bs = -1e9;
+  for (const m of moves) {
+    let s = Math.random() * 3;
+    if (m.from < 0) s += 20;
+    if (m.to >= 40) s += 15;
+    if (m.to < 40) { const o = whoOn(absOf(G.cur, m.to)); if (o && o[0] !== G.cur) s += 12; }
+    s += m.from * .1;
+    if (s > bs) { bs = s; best = m; }
+  }
+  return best;
+}
+function doMove(m) {
+  const p = G.cur, path = [];
+  if (m.from < 0) path.push(0); else for (let q = m.from + 1; q <= m.to; q++) path.push(q);
+  state = "anim"; anim = { p, k: m.k, path, i: 0, t: 0 }; ui();
+}
+function finishMove() {
+  const { p, k } = anim, pl = G.players[p], to = pl.pos[k]; anim = null;
+  if (to < 40) {
+    for (let q = 0; q < 4; q++) { if (q === p || G.players[q].kind === "aus") continue; const ql = G.players[q]; for (let j = 0; j < 4; j++) if (ql.pos[j] >= 0 && ql.pos[j] < 40 && absOf(q, ql.pos[j]) === absOf(p, to)) { ql.pos[j] = -1; sOut(); burst(...cxy(P[absOf(p, to)]), TEAM[q][1]); note = G.players[q].name + " muss zurück ins Haus!"; } }
+  }
+  if (pl.pos.every(r => r >= 40)) { state = "win"; try { localStorage.removeItem("ludo-spiel"); } catch (e) { } sWin(); showWin(p); return; }
+  if (dice.n === 6) { G.tries = 0; state = "roll"; save(); ui(note); note = ""; if (pl.kind === "computer") waitT = .8; return; }
+  nextPlayer();
+}
+function showWin(p) {
+  $("w-t").textContent = G.players[p].name + " gewinnt!";
+  const g = hi($("w-c"), 90, 90); animal(g, p, 45, 86, 3);
+  $("o-win").style.display = "flex"; for (let i = 0; i < 40; i++) burst(400, 185, ["#ff5fa8", "#ffd23a", "#3fb6ff", "#5fd96a"][i % 4], 1);
+}
+function burst(x, y, col, n = 14) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 40 + Math.random() * 120; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: .9, col }); } }
+
+// ---------- Anzeige
+function ui(extra) {
+  const box = $("plist"); box.innerHTML = "";
+  G && G.players.forEach((pl, i) => {
+    const d = document.createElement("div"); d.className = "pl" + (i === G.cur ? " cur" : "") + (pl.kind === "aus" ? " off" : "");
+    const home = pl.pos.filter(r => r >= 40).length;
+    d.innerHTML = `<span class="dot" style="background:${TEAM[i][1]}"></span><span></span> <small>${EMO[i]}</small><span class="tag">${pl.kind === "computer" ? "🤖" : pl.kind === "mensch" ? "👤" : ""} ${pl.kind !== "aus" ? home + "/4" : ""}</span>`;
+    d.children[1].textContent = pl.name; box.append(d);
+  });
+  if (!G) return;
+  const pl = G.players[G.cur], cpu = pl.kind === "computer";
+  $("who").textContent = pl.name + " ist dran"; $("who").style.color = TEAM[G.cur][1];
+  let m = "", m2 = extra || "";
+  if (state === "roll") m = cpu ? "Der Computer würfelt …" : "Tippe auf den Würfel!";
+  else if (state === "rolling") m = "…";
+  else if (state === "pick") { m = (dice.n === 6 ? "Eine 6! " : "Eine " + dice.n + ". ") + "Tippe auf eine leuchtende Figur."; if (dice.n === 6 && !m2) m2 = "Danach darfst du nochmal würfeln."; }
+  else if (state === "cpu") m = "Eine " + dice.n + ". Der Computer überlegt …";
+  else if (state === "anim") m = "Eine " + dice.n + ".";
+  else if (state === "wait") m = "Eine " + dice.n + ".";
+  $("msg").textContent = m; $("msg2").textContent = m2 || " ";
+}
+function pieceXY(p, k) {
+  const r = G.players[p].pos[k];
+  if (r < 0) return cxy(HOUSE[p][k]);
+  if (r >= 40) return cxy(GOAL[p][r - 40]);
+  return cxy(P[absOf(p, r)]);
+}
+function draw(dt) {
+  c.drawImage(board, 0, 0, 800, 370);
+  if (G) {
+    const list = [];
+    for (let p = 0; p < 4; p++) { if (G.players[p].kind === "aus") continue; for (let k = 0; k < 4; k++) { let [x, y] = pieceXY(p, k), lift = 0; if (anim && anim.p === p && anim.k === k) lift = Math.sin(Math.min(1, anim.t / .16) * Math.PI) * 10; list.push({ p, k, x, y, lift, sel: false }); } }
+    if (state === "pick") for (const m of moves) { const it = list.find(o => o.p === G.cur && o.k === m.k); if (it) { it.sel = true; it.lift = 3 + Math.abs(Math.sin(time * 5)) * 4; } }
+    // Zielfeld-Hinweis
+    if (state === "pick") for (const m of moves) { const t = m.to >= 40 ? cxy(GOAL[G.cur][m.to - 40]) : cxy(P[absOf(G.cur, m.to)]); c.fillStyle = "rgba(255,95,168,.35)"; c.beginPath(); c.arc(t[0], t[1], 13, 0, 7); c.fill(); }
+    list.sort((a, b) => a.y - b.y);
+    for (const o of list) {
+      if (o.sel) { c.strokeStyle = "#ff5fa8"; c.lineWidth = 3; c.setLineDash([4, 3]); c.beginPath(); c.arc(o.x, o.y, 15, 0, 7); c.stroke(); c.setLineDash([]); }
+      animal(c, o.p, o.x, o.y + 9, .82, o.lift);
+    }
+    // Würfel
+    const col = TEAM[G.cur][1];
+    if (state === "rolling") drawDice(DX, DY, DS, 1 + Math.floor(time * 20) % 6, col, Math.sin(time * 30) * .25);
+    else { drawDice(DX, DY, DS, dice.n, col, 0); if (state === "roll" && G.players[G.cur].kind === "mensch") { c.strokeStyle = "rgba(255,95,168," + (.5 + .5 * Math.sin(time * 6)) + ")"; c.lineWidth = 4; rrp(c, DX - 7, DY - 7, DS + 14, DS + 14, 22); c.stroke(); } }
+  }
+  for (const q of parts) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; c.globalAlpha = Math.max(0, q.t); c.fillStyle = q.col; star(c, q.x, q.y, 4); }
+  c.globalAlpha = 1; parts = parts.filter(q => q.t > 0);
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+  if (state !== "pause" && G) {
+    if (waitT > 0) { waitT -= dt; if (waitT <= 0) { if (state === "roll") rollDice(); else if (state === "cpu") doMove(cpuPick()); else if (state === "wait") nextPlayer(); } }
+    if (state === "rolling") { dice.roll -= dt; if (dice.roll <= 0) { dice.n = 1 + Math.floor(Math.random() * 6); afterRoll(); } }
+    if (state === "anim" && anim) {
+      anim.t += dt;
+      if (anim.t >= .16) { G.players[anim.p].pos[anim.k] = anim.path[anim.i]; sHop(); anim.i++; anim.t = 0; if (anim.i >= anim.path.length) finishMove(); }
+    }
+  }
+  draw(dt); requestAnimationFrame(loop);
+}
+
+// ---------- Eingabe
+function toStage(e) { const r = $("stage").getBoundingClientRect(), k = r.width / 800; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+$("c").addEventListener("pointerdown", e => {
+  if (!G) return; audio(); const [x, y] = toStage(e);
+  if (state === "roll" && G.players[G.cur].kind === "mensch" && x > DX - 30 && x < DX + DS + 30 && y > DY - 30 && y < DY + DS + 30) { rollDice(); return; }
+  if (state === "pick") {
+    let best = null, bd = 22;
+    for (const m of moves) { const [px, py] = pieceXY(G.cur, m.k), d = Math.hypot(px - x, py - 6 - y); if (d < bd) { bd = d; best = m; } }
+    if (!best) for (const m of moves) { const t = m.to >= 40 ? cxy(GOAL[G.cur][m.to - 40]) : cxy(P[absOf(G.cur, m.to)]); if (Math.hypot(t[0] - x, t[1] - y) < 16) best = m; }
+    if (best) doMove(best);
+  }
+});
+let before = "roll";
+function pause() { if (state === "pause" || state === "setup" || state === "win") return; before = state; state = "pause"; $("o-pause").style.display = "flex"; }
+function resume() { if (state !== "pause") return; state = before; $("o-pause").style.display = "none"; }
+function home() { location.href = "index.html"; }
+function showSetup() {
+  state = "setup"; $("o-pause").style.display = "none"; $("o-win").style.display = "none"; buildSetup();
+  let old = null; try { old = JSON.parse(localStorage.getItem("ludo-spiel") || "null"); } catch (e) { }
+  $("s-controw").style.display = old && old.players ? "flex" : "none";
+  $("setup").style.display = "flex";
+}
+$("pause").onclick = pause; $("p-go").onclick = resume; $("p-new").onclick = showSetup; $("p-home").onclick = home;
+$("w-new").onclick = showSetup; $("w-home").onclick = home; $("s-home").onclick = home;
+$("s-go").onclick = () => { audio(); if (newGame()) $("setup").style.display = "none"; else $("s-go").textContent = "Mind. 2 Spieler!"; };
+$("s-cont").onclick = () => { audio(); try { G = JSON.parse(localStorage.getItem("ludo-spiel")); } catch (e) { G = null; } if (!G) return; $("setup").style.display = "none"; startTurn(); };
+window.pjPause = pause;
+window.pjBack = function () { if (state === "setup") { home(); return true; } if (state === "pause") { resume(); return true; } if (state === "win") { home(); return true; } pause(); return true; };
+showSetup(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
