@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Squishy-Glas</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:linear-gradient(#ffd6ec,#e8d4ff)}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+.panel{position:absolute;background:rgba(255,255,255,.85);border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.12);color:#5a2a66}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:16px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.2);border:0;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.ov{position:absolute;inset:0;background:rgba(60,20,80,.55);display:none;align-items:center;justify-content:center}
+.ov .box{background:#fff;border-radius:24px;padding:20px 34px;text-align:center;color:#5a2a66;box-shadow:0 8px 0 rgba(0,0,0,.2);min-width:330px}
+.ov h2{margin:0 0 6px;font-size:30px;color:#ff4f9a}
+.ov .col{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:12px}
+.ov .btn{position:static;width:230px;height:46px;font-size:18px}
+#c2,#nx{display:block;margin:auto}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="panel" style="left:22px;top:22px;width:200px;height:120px;padding:12px 16px"><div style="font-size:15px">Punkte</div><div id="score" style="font-size:38px;font-weight:bold;color:#ff4f9a">0</div><div style="font-size:14px">Rekord: <span id="best">0</span></div></div>
+  <div class="panel" style="left:22px;top:156px;width:200px;height:120px;padding:10px 16px;text-align:center"><div style="font-size:15px">Als Nächstes</div><canvas id="nx" style="width:80px;height:70px;margin-top:4px"></canvas></div>
+  <div class="panel" style="right:22px;top:22px;width:210px;height:300px;padding:10px 12px"><div style="font-size:15px;text-align:center;margin-bottom:4px">Squishy-Kette</div><canvas id="c2" style="width:186px;height:262px"></canvas></div>
+  <button class="btn" id="pause" style="left:22px;bottom:16px;width:96px;height:42px;background:#8e7bff;font-size:16px">‖ Pause</button>
+  <div class="ov" id="o-pause"><div class="box"><h2>Pause</h2><div class="col">
+    <button class="btn" id="p-go" style="background:#3fc77a">Weiter</button>
+    <button class="btn" id="p-new" style="background:#ffb04a">Neu anfangen</button>
+    <button class="btn" id="p-home" style="background:#8e7bff">◀ Zur Spielewelt</button></div></div></div>
+  <div class="ov" id="o-over"><div class="box"><h2>Glas ist voll!</h2><div style="font-size:20px">Punkte: <b id="o-score">0</b></div><div id="o-rec" style="font-size:16px;margin-top:4px"></div><div class="col">
+    <button class="btn" id="o-new" style="background:#3fc77a">Nochmal</button>
+    <button class="btn" id="o-home" style="background:#8e7bff">◀ Zur Spielewelt</button></div></div></div>
+</div>
+<script src="squishy-art.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let K = 1;
+function fit() { K = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${K}) translate(-50%,-50%)`; }
+addEventListener("resize", fit); fit();
+const D = 2.5, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d");
+function hi(id, w, h) { const k = $(id); k.width = w * D; k.height = h * D; const g = k.getContext("2d"); g.scale(D, D); return g; }
+
+// ---------- Glas
+const GX = 270, GW = 260, GT = 40, GB = 340, LINE = 92;
+const IL = GX + 6, IR = GX + GW - 6, FLOOR = GB - 6;
+const R = RAD.map(r => r * .92);
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .2, slide = 0, when = 0) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const plop = i => { tone(300 + i * 70, .18, "sine", .25, 260); tone(600 + i * 90, .12, "triangle", .1, 0, .05); };
+const thud = () => tone(160, .1, "sine", .12, -60);
+
+// ---------- Zustand
+let bodies = [], parts = [], score = 0, best = 0, cur = 0, next = 0, aimX = 400, cool = 0, state = "play", dangerT = 0, time = 0;
+try { best = +localStorage.getItem("squishy-rekord") || 0; } catch (e) { }
+function rnd() { const r = Math.random(); return r < .3 ? 0 : r < .55 ? 1 : r < .75 ? 2 : r < .92 ? 3 : 4; }
+function newGame() {
+  bodies = []; parts = []; score = 0; cur = rnd(); next = rnd(); cool = 0; dangerT = 0; state = "play";
+  $("o-over").style.display = "none"; $("o-pause").style.display = "none"; hud();
+}
+function hud() {
+  $("score").textContent = score.toLocaleString("de-DE"); $("best").textContent = best.toLocaleString("de-DE");
+  const g = hi("nx", 80, 70); squishy(g, 40, 38, next, Math.min(26, R[next] * 1.3));
+}
+function drop() {
+  if (state !== "play" || cool > 0) return;
+  audio();
+  const r = R[cur], x = Math.max(IL + r, Math.min(IR - r, aimX));
+  bodies.push({ x, y: GT - 8, vx: 0, vy: 60, r, i: cur, sq: 0, age: 0 });
+  cur = next; next = rnd(); cool = .55; hud();
+}
+
+// ---------- Physik
+function step(dt) {
+  time += dt; cool -= dt;
+  for (const b of bodies) { b.age += dt; b.vy += 1100 * dt; b.vx *= .995; b.x += b.vx * dt; b.y += b.vy * dt; b.sq = Math.max(0, b.sq - dt * 3); }
+  for (let it = 0; it < 6; it++) {
+    for (const b of bodies) {
+      if (b.y > FLOOR - b.r) { if (b.vy > 220) { b.sq = Math.min(1, b.vy / 900); if (it === 0) thud(); } b.y = FLOOR - b.r; b.vy *= -.15; b.vx *= .9; }
+      if (b.x < IL + b.r) { b.x = IL + b.r; b.vx = Math.abs(b.vx) * .3; }
+      if (b.x > IR - b.r) { b.x = IR - b.r; b.vx = -Math.abs(b.vx) * .3; }
+    }
+    for (let a = 0; a < bodies.length; a++) for (let k = a + 1; k < bodies.length; k++) {
+      const A = bodies[a], B = bodies[k]; if (A.dead || B.dead) continue;
+      const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || .01, ov = A.r + B.r - d;
+      if (ov <= 0) continue;
+      if (A.i === B.i) { merge(A, B); continue; }
+      const nx = dx / d, ny = dy / d, ma = A.r * A.r, mb = B.r * B.r, s = ma + mb;
+      A.x -= nx * ov * mb / s; A.y -= ny * ov * mb / s; B.x += nx * ov * ma / s; B.y += ny * ov * ma / s;
+      const rv = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+      if (rv < 0) { const j = -rv * 1.15 / s; A.vx -= nx * j * mb; A.vy -= ny * j * mb; B.vx += nx * j * ma; B.vy += ny * j * ma; if (-rv > 250) { A.sq = Math.min(1, A.sq + .3); B.sq = Math.min(1, B.sq + .3); } }
+    }
+    bodies = bodies.filter(b => !b.dead);
+  }
+  for (const q of parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; }
+  parts = parts.filter(q => q.t < .8);
+  // voll?
+  const over = bodies.some(b => b.age > 1.2 && b.y - b.r < LINE && Math.abs(b.vy) < 80);
+  dangerT = over ? dangerT + dt : 0;
+  if (dangerT > 1.6) gameOver();
+}
+function merge(A, B) {
+  A.dead = B.dead = true;
+  const i = A.i, x = (A.x + B.x) / 2, y = (A.y + B.y) / 2;
+  burst(x, y, i);
+  if (i >= CHAIN.length - 1) { score += 500; plop(9); tone(1047, .4, "triangle", .2, 0, .1); hud(); return; }
+  const n = { x, y, vx: (A.vx + B.vx) / 2, vy: Math.min(0, (A.vy + B.vy) / 2) - 40, r: R[i + 1], i: i + 1, sq: .8, age: 1.5 };
+  bodies.push(n); score += (i + 1) * (i + 2); plop(i); hud();
+}
+function burst(x, y, i) {
+  const cols = ["#fff6a0", "#ffd1f0", "#c9f3ff", "#ffffff"];
+  for (let k = 0; k < 10 + i * 2; k++) { const a = Math.random() * 7, v = 60 + Math.random() * 120; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, c: cols[k % 4], s: 3 + Math.random() * 3 }); }
+}
+function gameOver() {
+  state = "over";
+  let rec = false; if (score > best) { best = score; rec = true; try { localStorage.setItem("squishy-rekord", best); } catch (e) { } }
+  $("o-score").textContent = score.toLocaleString("de-DE"); $("o-rec").textContent = rec ? "🎉 Neuer Rekord!" : "Rekord: " + best.toLocaleString("de-DE");
+  $("o-over").style.display = "flex"; tone(392, .25, "triangle", .2); tone(262, .4, "triangle", .2, 0, .25); hud();
+}
+
+// ---------- Zeichnen
+function bg() {
+  c.fillStyle = lin(c, 0, 0, 0, 370, ["#ffd6ec", "#e8d4ff"]); c.fillRect(0, 0, 800, 370);
+  c.fillStyle = "rgba(255,255,255,.35)"; for (let i = 0; i < 40; i++) { c.beginPath(); c.arc((i * 137) % 800, (i * 71 + time * (4 + i % 4)) % 390 - 10, 3 + (i % 5) * 3, 0, 7); c.fill(); }
+  c.fillStyle = "#e6b38a"; c.fillRect(0, 340, 800, 30); c.fillStyle = "#d39a6e"; c.fillRect(0, 340, 800, 5);
+}
+function draw() {
+  c.setTransform(D, 0, 0, D, 0, 0); bg();
+  c.fillStyle = "rgba(255,255,255,.35)"; rrp(c, GX, GT, GW, GB - GT, [8, 8, 34, 34]); c.fill();
+  const warn = dangerT > 0 ? .5 + .5 * Math.sin(time * 14) : 0;
+  c.setLineDash([8, 7]); c.strokeStyle = `rgba(255,${80 - warn * 60},120,${.45 + warn * .5})`; c.lineWidth = 2 + warn * 2; c.beginPath(); c.moveTo(GX + 8, LINE); c.lineTo(GX + GW - 8, LINE); c.stroke(); c.setLineDash([]);
+  for (const b of bodies) squishy(c, b.x, b.y, b.i, b.r, b.sq);
+  if (state === "play") {
+    const r = R[cur], x = Math.max(IL + r, Math.min(IR - r, aimX));
+    c.setLineDash([3, 6]); c.strokeStyle = "rgba(120,60,140,.4)"; c.lineWidth = 2; c.beginPath(); c.moveTo(x, GT + 12); c.lineTo(x, FLOOR); c.stroke(); c.setLineDash([]);
+    c.globalAlpha = cool > 0 ? .4 : 1; squishy(c, x, GT - 6 + Math.sin(time * 4) * 2, cur, r); c.globalAlpha = 1;
+  }
+  for (const q of parts) { c.globalAlpha = 1 - q.t / .8; c.fillStyle = q.c; star(c, q.x, q.y, q.s); }
+  c.globalAlpha = 1;
+  c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = 5; rrp(c, GX, GT, GW, GB - GT, [8, 8, 34, 34]); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.4)"; rrp(c, GX + 12, GT + 20, 12, 230, 6); c.fill();
+}
+// Kette
+(function () {
+  const g = hi("c2", 186, 262);
+  CHAIN.forEach((d, i) => { const col = i % 3, row = Math.floor(i / 3); squishy(g, 32 + col * 61, 40 + row * 84, i, 20); g.fillStyle = "#7a4a86"; g.font = "bold 10px Arial"; g.textAlign = "center"; g.fillText(d.n.replace("Regenbogen-Dumpling", "Regenbogen"), 32 + col * 61, 76 + row * 84); });
+})();
+
+// ---------- Eingabe
+function toStage(e) { const r = $("stage").getBoundingClientRect(); return (e.clientX - r.left) / K; }
+let down = false;
+$("c").addEventListener("pointerdown", e => { if (state !== "play") return; down = true; aimX = toStage(e); audio(); });
+addEventListener("pointermove", e => { if (down) aimX = toStage(e); });
+addEventListener("pointerup", e => { if (down) { down = false; aimX = toStage(e); drop(); } });
+function pause() { if (state !== "play") return; state = "pause"; $("o-pause").style.display = "flex"; }
+$("pause").onclick = pause;
+$("p-go").onclick = () => { state = "play"; $("o-pause").style.display = "none"; };
+$("p-new").onclick = newGame; $("o-new").onclick = newGame;
+function home() { location.href = "index.html"; }
+$("p-home").onclick = home; $("o-home").onclick = home;
+window.pjPause = pause;
+window.pjBack = function () { if (state === "play") { pause(); return true; } if (state === "pause") { state = "play"; $("o-pause").style.display = "none"; return true; } home(); return true; };
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+
+// ---------- Schleife
+let last = 0;
+function loop(t) {
+  const dt = Math.min(.033, (t - last) / 1000 || 0); last = t;
+  if (state === "play") { step(dt / 2); step(dt / 2); } else time += dt;
+  draw(); requestAnimationFrame(loop);
+}
+newGame(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dumpling-Werkstatt</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:linear-gradient(#fff1d9,#ffd9e8)}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+.panel{position:absolute;background:rgba(255,255,255,.9);border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.12);color:#5a2a66}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:16px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.2);border:0;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.btn.off{opacity:.4}
+.step{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#f3dff0;color:#a07aa0;font-weight:bold;font-size:14px;margin:0 3px}
+.step.done{background:#9be3b5;color:#fff}.step.cur{background:#ff5fa8;color:#fff;transform:scale(1.15)}
+.lab{font-size:14px;margin:2px 0 3px 4px}
+.sw{display:inline-block;width:40px;height:40px;border-radius:50%;margin:3px;border:3px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.25);vertical-align:middle}
+.sw.sel{box-shadow:0 0 0 3px #ff5fa8,0 2px 4px rgba(0,0,0,.25)}
+.opt{display:inline-flex;flex-direction:column;width:70px;height:70px;border-radius:14px;margin:3px;background:#fff;border:3px solid #f0d6ea;align-items:center;justify-content:center;font-size:12px;font-weight:bold;color:#7a4a86;vertical-align:middle}
+.opt.sel{border-color:#ff5fa8;box-shadow:0 0 0 3px rgba(255,95,168,.3)}
+.opt canvas{width:44px;height:44px}
+.big{display:flex;align-items:center;justify-content:center;flex-direction:column;height:100%;text-align:center;font-size:17px;gap:10px}
+.big .btn{position:static;width:220px;height:52px;font-size:19px}
+#shelf{position:absolute;inset:0;background:rgba(60,20,80,.55);display:none;align-items:center;justify-content:center}
+#shelf .box{background:#fff7ee;border-radius:24px;width:700px;height:320px;padding:14px 18px;color:#5a2a66;position:relative;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+#shelf h2{margin:0 0 6px;font-size:24px;text-align:center}
+#shelfc{width:664px;height:240px;display:block}
+#msg{position:absolute;left:225px;top:40px;transform:translateX(-50%);font-size:24px;font-weight:900;color:#ff4f9a;text-shadow:0 2px 0 #fff;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="msg"></div>
+  <button class="btn" id="home" style="left:14px;top:14px;width:96px;height:40px;background:rgba(142,123,255,.9);font-size:15px">‹ Menü</button>
+  <div class="panel" style="left:430px;top:16px;width:350px;height:46px;display:flex;align-items:center;justify-content:center"><span id="steps"></span><span id="stitle" style="margin-left:10px;font-weight:bold;font-size:17px"></span></div>
+  <div class="panel" id="opts" style="left:430px;top:72px;width:350px;height:212px;padding:8px 10px"></div>
+  <button class="btn" id="back" style="left:430px;bottom:20px;width:110px;height:48px;background:#ffb04a;font-size:17px">‹ Zurück</button>
+  <button class="btn" id="regal" style="left:552px;bottom:20px;width:100px;height:48px;background:#8e7bff;font-size:17px">🧺 Regal</button>
+  <button class="btn" id="next" style="left:664px;bottom:20px;width:116px;height:48px;background:#3fc77a;font-size:17px">Weiter ›</button>
+  <div id="shelf"><div class="box"><h2>🧺 Mein Dumpling-Regal</h2><canvas id="shelfc"></canvas>
+    <button class="btn" id="shelf-x" style="right:14px;top:12px;width:40px;height:40px;background:#ff6b6b;font-size:18px;border-radius:50%">✕</button></div></div>
+</div>
+<script src="squishy-art.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let K = 1;
+function fit() { K = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${K}) translate(-50%,-50%)`; }
+addEventListener("resize", fit); fit();
+const D = 2.5, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d");
+function hiEl(k, w, h) { k.width = w * D; k.height = h * D; const g = k.getContext("2d"); g.scale(D, D); return g; }
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .2, slide = 0, when = 0) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const SND = {
+  pick: () => tone(660, .08, "triangle", .15),
+  pour: () => { for (let i = 0; i < 6; i++) tone(500 + Math.random() * 400, .06, "sine", .08, -100, i * .05); },
+  sparkle: () => [1319, 1568, 1976].forEach((f, i) => tone(f, .1, "triangle", .08, 0, i * .05)),
+  fold: () => tone(260, .1, "sine", .2, 120),
+  squish: () => tone(220, .25, "sine", .2, -110),
+  done: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, "triangle", .15, 0, i * .1)),
+  steam: () => tone(120, .5, "sawtooth", .03, 40)
+};
+
+// ---------- Auswahl
+const DOUGHS = [["rainbow", "Regenbogen"], ["rosa", "Rosa"], ["mint", "Mint"], ["weiss", "Weiß"], ["pastell", "Pastell"], ["lila", "Lila"], ["gelb", "Gelb"], ["himmel", "Himmel"], ["pfirsich", "Pfirsich"], ["beige", "Klassisch"]];
+const FILLS = [["wasser", "Wasser"], ["gel", "Gel"], ["schleim", "Schleim"], ["schaum", "Schaum"]];
+const FCOLS = ["#9fdcff", "#ff9ccf", "#b8f5a0", "#ffe27a", "#c9a6ff", "#ffffff"];
+const GLIT = [["silber", "Silber", ["#ffffff", "#e6ecf5", "#cfd8e6"], "mix"], ["gold", "Gold", ["#fff3a0", "#ffd23a", "#ffb800"], "mix"], ["bunt", "Bunt", ["#ff6b9a", "#6bd2ff", "#ffe26a", "#9be36b", "#c38bff"], "mix"],
+  ["sterne", "Sterne", ["#ffffff", "#fff6a0", "#ffd1f0"], "star"], ["herzen", "Herzen", ["#ff5f9e", "#ff9ccf", "#ffffff"], "heart"], ["perlen", "Perlen", ["#ffd1e6", "#cdeaff", "#fff1c9"], "pearl"], ["keiner", "Ohne", null, "mix"]];
+const FACES = [["happy", "Lachen"], ["cute", "Süß"], ["wink", "Zwinkern"], ["sleepy", "Müde"], ["o", "Staunen"]];
+const CHEEKS = ["#ff8fab", "#ffb36b", "#c99bff", "#ffffff", "#7fd6ff"];
+const STEPS = ["Teig", "Füllung", "Glitzer", "Falten", "Gesicht", "Dämpfen"];
+
+let d, step = 0, folds = 0, steamT = -1, fillAmt = 0, spin = 0, spinV = 0, sq = 0, pressing = false, time = 0, sparks = [], lidY = 0;
+function fresh() { d = { dough: "rainbow", fill: "wasser", fcol: FCOLS[0], glit: "bunt", face: "happy", cheek: CHEEKS[0], seed: 1 + Math.floor(Math.random() * 9000) }; step = 0; folds = 0; steamT = -1; fillAmt = 0; sq = 0; build(); }
+
+let shelf = [];
+try { shelf = JSON.parse(localStorage.getItem("dumpling-regal") || "[]"); } catch (e) { }
+function saveShelf() { try { localStorage.setItem("dumpling-regal", JSON.stringify(shelf.slice(0, 30))); } catch (e) { } }
+
+function opts(o) { // Zeichen-Optionen für den Dumpling
+  const g = GLIT.find(x => x[0] === o.glit);
+  const fillCol = o.fill === "schaum" ? "#ffffff" : o.fcol;
+  return { dough: o.dough, fill: fillCol, glitter: g && g[2] ? true : false, glitterCols: g && g[2], shape: g ? g[3] : "mix", seed: o.seed, face: o.face, cheek: o.cheek };
+}
+
+// ---------- Oberfläche
+function msg(t) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; clearTimeout(m._h); m._h = setTimeout(() => m.style.opacity = 0, 1500); }
+function build() {
+  $("steps").innerHTML = STEPS.map((s, i) => `<span class="step ${i < step ? "done" : i === step ? "cur" : ""}">${i + 1}</span>`).join("");
+  $("stitle").textContent = step < 6 ? STEPS[step] : "Fertig!";
+  const o = $("opts"); o.innerHTML = "";
+  const add = h => o.insertAdjacentHTML("beforeend", h);
+  if (step === 0) {
+    add(`<div class="lab">Wähle den Teig</div>`);
+    DOUGHS.forEach(([k, n]) => { const col = DOUGH[k]; const bg = col.length > 2 ? `linear-gradient(90deg,${col.join(",")})` : `linear-gradient(${col[0]},${col[1]})`; add(`<span class="sw ${d.dough === k ? "sel" : ""}" data-k="${k}" title="${n}" style="width:56px;height:56px;margin:5px;background:${bg}"></span>`); });
+    o.querySelectorAll(".sw").forEach(e => e.onclick = () => { d.dough = e.dataset.k; SND.pick(); build(); });
+  } else if (step === 1) {
+    add(`<div class="lab">Was kommt rein?</div>`);
+    FILLS.forEach(([k, n]) => add(`<span class="opt ${d.fill === k ? "sel" : ""}" data-k="${k}" style="width:76px;height:52px;font-size:14px">${{ wasser: "💧", gel: "🫧", schleim: "🟢", schaum: "☁️" }[k]}<br>${n}</span>`));
+    add(`<div class="lab" style="margin-top:6px">Farbe der Füllung</div>`);
+    FCOLS.forEach(col => add(`<span class="sw ${d.fcol === col ? "sel" : ""}" data-c="${col}" style="background:${col}"></span>`));
+    o.querySelectorAll(".opt").forEach(e => e.onclick = () => { d.fill = e.dataset.k; fillAmt = 0; SND.pour(); build(); });
+    o.querySelectorAll(".sw").forEach(e => e.onclick = () => { d.fcol = e.dataset.c; fillAmt = 0; SND.pour(); build(); });
+  } else if (step === 2) {
+    add(`<div class="lab">Glitzer & Deko</div>`);
+    GLIT.forEach(([k, n]) => add(`<span class="opt ${d.glit === k ? "sel" : ""}" data-k="${k}"><canvas></canvas>${n}</span>`));
+    o.querySelectorAll(".opt").forEach((e, i) => {
+      const g = hiEl(e.querySelector("canvas"), 44, 44), gl = GLIT[i];
+      g.fillStyle = "#3a2a52"; g.beginPath(); g.arc(22, 22, 20, 0, 7); g.fill();
+      if (gl[2]) glitter(g, 22, 22, 22, 5, gl[2], 0, gl[3], 16); else { g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 12); g.lineTo(32, 32); g.stroke(); }
+      e.onclick = () => { d.glit = e.dataset.k; spinV = 6; SND.sparkle(); build(); };
+    });
+  } else if (step === 3) {
+    add(`<div class="big"><div>Tippe auf den Dumpling,<br>um ihn zuzufalten!</div><div style="font-size:30px;font-weight:bold;color:#ff4f9a">${folds} / 6</div></div>`);
+  } else if (step === 4) {
+    add(`<div class="lab">Augen & Mund</div>`);
+    FACES.forEach(([k, n]) => add(`<span class="opt ${d.face === k ? "sel" : ""}" data-k="${k}" style="width:58px;height:62px"><canvas></canvas></span>`));
+    add(`<div class="lab" style="margin-top:4px">Bäckchen</div>`);
+    CHEEKS.forEach(col => add(`<span class="sw ${d.cheek === col ? "sel" : ""}" data-c="${col}" style="background:${col}"></span>`));
+    o.querySelectorAll(".opt").forEach((e, i) => {
+      const g = hiEl(e.querySelector("canvas"), 44, 44); g.fillStyle = "#fff3dc"; g.beginPath(); g.arc(22, 22, 20, 0, 7); g.fill(); face(g, 22, 22, 20, FACES[i][0], d.cheek);
+      e.onclick = () => { d.face = e.dataset.k; SND.pick(); build(); };
+    });
+    o.querySelectorAll(".sw").forEach(e => e.onclick = () => { d.cheek = e.dataset.c; SND.pick(); build(); });
+  } else if (step === 5) {
+    add(`<div class="big">${steamT < 0 ? `<div>Ab in den Dampfkorb!</div><button class="btn" id="steam" style="background:#ff8a3d">♨️ Deckel drauf</button>` : `<div>Es dampft …</div><div style="width:240px;height:22px;border-radius:11px;background:#f3dff0;overflow:hidden"><div id="bar" style="height:100%;width:0;background:linear-gradient(90deg,#ffb04a,#ff5fa8)"></div></div>`}</div>`);
+    if ($("steam")) $("steam").onclick = () => { audio(); steamT = 0; SND.steam(); build(); };
+  } else {
+    add(`<div class="big"><div style="font-size:22px;font-weight:bold;color:#ff4f9a">Fertig! 🎉</div><div>Drück den Dumpling,<br>dann geht er langsam wieder auf.</div><button class="btn" id="again" style="background:#3fc77a">Neuer Dumpling</button></div>`);
+    $("again").onclick = fresh;
+  }
+  $("back").classList.toggle("off", step === 0 || step >= 5 && steamT >= 0 && step === 5);
+  $("next").style.display = step >= 5 ? "none" : "flex";
+  $("back").style.display = step >= 6 ? "none" : "flex";
+  $("next").classList.toggle("off", step === 3 && folds < 6);
+}
+$("next").onclick = () => { audio(); if (step === 3 && folds < 6) { msg("Erst fertig falten!"); return; } if (step < 5) { step++; SND.pick(); if (step === 1) fillAmt = 0; build(); } };
+$("back").onclick = () => { if (step === 0 || step === 5 && steamT >= 0 || step > 5) return; step--; if (step === 3) folds = 0; SND.pick(); build(); };
+
+// ---------- Dumpling antippen / drücken
+const DX = 225, DY = 282, DR = 92;
+function onDumpling(x, y) { return Math.abs(x - DX) < DR * 1.1 && y > DY - DR * 1.7 && y < DY + 10; }
+function toStage(e) { const r = $("stage").getBoundingClientRect(); return [(e.clientX - r.left) / K, (e.clientY - r.top) / K]; }
+$("c").addEventListener("pointerdown", e => {
+  audio(); const [x, y] = toStage(e);
+  if (!onDumpling(x, y)) return;
+  if (step === 3 && folds < 6) { folds++; SND.fold(); sq = .35; if (folds === 6) { msg("Zu! Super gefaltet!"); SND.sparkle(); } build(); return; }
+  if (step === 2 || step === 1) { spinV = 8; sq = .3; SND.squish(); return; }
+  if (step === 0 || step === 4) { sq = .3; SND.squish(); return; }
+  if (step >= 6) { pressing = true; SND.squish(); }
+});
+addEventListener("pointerup", () => { pressing = false; });
+
+// ---------- Regal
+function openShelf() {
+  $("shelf").style.display = "flex";
+  const g = hiEl($("shelfc"), 664, 240);
+  for (const sy of [112, 232]) { g.fillStyle = "#d9a066"; rrp(g, 0, sy - 10, 664, 12, 4); g.fill(); g.fillStyle = "#b8804a"; g.fillRect(4, sy + 2, 656, 4); }
+  if (!shelf.length) { g.fillStyle = "#a07aa0"; g.font = "bold 18px Trebuchet MS"; g.textAlign = "center"; g.fillText("Noch leer – mach deinen ersten Dumpling!", 332, 60); return; }
+  shelf.slice(0, 16).forEach((o, i) => { const col = i % 8, row = Math.floor(i / 8); dumpling(g, 42 + col * 83, 102 + row * 120, 30, opts(o)); });
+}
+$("regal").onclick = () => { SND.pick(); openShelf(); };
+$("shelf-x").onclick = () => { $("shelf").style.display = "none"; };
+$("shelfc").addEventListener("pointerdown", e => { // Dumpling aus dem Regal holen
+  const r = $("shelfc").getBoundingClientRect(), x = (e.clientX - r.left) / K, y = (e.clientY - r.top) / K;
+  const col = Math.floor(x / 83), row = Math.floor(y / 120), i = row * 8 + col;
+  if (col < 8 && shelf[i]) { d = Object.assign({}, shelf[i]); step = 6; folds = 6; steamT = -1; $("shelf").style.display = "none"; build(); SND.pick(); }
+});
+
+// ---------- Zeichnen
+function draw(dt) {
+  time += dt;
+  c.setTransform(D, 0, 0, D, 0, 0);
+  c.fillStyle = lin(c, 0, 0, 0, 370, ["#fff1d9", "#ffd9e8"]); c.fillRect(0, 0, 800, 370);
+  c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 2; for (let x = 0; x < 800; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 270); c.stroke(); } for (let y = 0; y < 270; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(800, y); c.stroke(); }
+  c.fillStyle = "#c98b5e"; c.fillRect(0, 270, 800, 100); c.fillStyle = "#e0a476"; c.fillRect(0, 270, 800, 10);
+  // Dämpfen
+  if (step === 5 && steamT >= 0) {
+    steamT += dt; const p = Math.min(1, steamT / 3.2);
+    if ($("bar")) $("bar").style.width = p * 100 + "%";
+    if (Math.random() < dt * 3) SND.steam();
+    if (steamT > 3.2) { step = 6; steamT = -1; shelf.unshift(Object.assign({}, d)); saveShelf(); SND.done(); msg("Ins Regal gestellt!"); for (let i = 0; i < 40; i++) sparks.push({ x: DX, y: DY - 120, vx: (Math.random() - .5) * 360, vy: -Math.random() * 300, t: 0, c: ["#ff5f9e", "#ffe26a", "#6bd2ff", "#9be36b", "#fff"][i % 5] }); build(); }
+  }
+  const lidOn = step === 5 && steamT >= 0;
+  lidY += ((lidOn ? 1 : 0) - lidY) * Math.min(1, dt * 6);
+  // Dampf-Wölkchen
+  const strong = lidOn ? 1 : .5;
+  c.strokeStyle = `rgba(255,255,255,${.5 + .3 * strong})`; c.lineWidth = 6; c.lineCap = "round";
+  for (const [i, x] of [[0, 170], [1, 225], [2, 280]]) { const o = (time * 18 + i * 13) % 26; c.globalAlpha = 1 - o / 26; c.beginPath(); c.moveTo(x, 80 - o); c.bezierCurveTo(x - 14, 64 - o, x + 14, 52 - o, x, 34 - o); c.stroke(); }
+  c.globalAlpha = 1;
+  // Drücken: langsam wieder aufgehen
+  if (pressing) sq = Math.min(1, sq + dt * 3); else sq = Math.max(0, sq - dt * (step >= 6 ? .5 : 2.5));
+  spinV = pressing ? 7 : spinV * Math.pow(.4, dt) + (step === 1 || step === 2 ? .6 : .3);
+  spin += spinV * dt;
+  const o = opts(d);
+  o.spin = spin; o.squash = sq;
+  if (step <= 2) { o.open = 1; o.face = false; if (step === 0) { o.fill = null; o.glitter = false; } }
+  if (step === 1) { fillAmt = Math.min(1, fillAmt + dt * 1.5); o.fillAmt = fillAmt; o.glitter = false; }
+  if (step === 3) { o.open = 1 - folds / 6; o.pleats = folds; o.face = false; }
+  if (step >= 3 && step < 4 && folds >= 6) o.pleats = 3;
+  basket(c, DX, DY + 40, 150, false);
+  dumpling(c, DX, DY, DR, o);
+  basket(c, DX, DY + 40, 150, true);
+  // Deckel
+  if (lidY > .02) lid(c, DX + (1 - lidY) * -160, DY - 120 + (1 - lidY) * 140 + (lidOn ? Math.sin(time * 20) * 1.2 : 0), 150, (1 - lidY) * -.25);
+  else lid(c, 70, 300, 46, -.25);
+  if (step >= 6 || (step >= 2 && d.glit !== "keiner")) { c.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { const a = .5 + .5 * Math.sin(time * 3 + i * 1.7); c.globalAlpha = a; star(c, [150, 300, 330, 120][i], [140, 120, 190, 210][i], 5 + a * 3); } c.globalAlpha = 1; }
+  for (const q of sparks) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; c.globalAlpha = Math.max(0, 1 - q.t / 1.4); c.fillStyle = q.c; star(c, q.x, q.y, 5); }
+  c.globalAlpha = 1; sparks = sparks.filter(q => q.t < 1.4);
+}
+let last = 0;
+function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; draw(dt); requestAnimationFrame(loop); }
+
+function home() { location.href = "index.html"; }
+$("home").onclick = home;
+window.pjBack = function () { if ($("shelf").style.display === "flex") { $("shelf").style.display = "none"; return true; } home(); return true; };
+fresh(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
