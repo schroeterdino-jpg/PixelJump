@@ -473,7 +473,11 @@ function update(dt) {
   // ---- Eingabe
   const acc = ice ? 420 : 900, fric = ice ? 320 : 1100, max = keys.run ? 180 : 115;
   const dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
-  if (dir) { p.vx += dir * acc * dt; p.face = dir; }
+  if (dir) { // nie schneller als erlaubt werden (auch nicht in der Luft)
+    let nv = p.vx + dir * acc * dt;
+    if (nv * dir > max) nv = dir * Math.max(max, p.vx * dir);
+    p.vx = nv; p.face = dir;
+  }
   else { const s = Math.sign(p.vx); p.vx -= s * fric * dt; if (Math.sign(p.vx) !== s) p.vx = 0; }
   if (Math.abs(p.vx) > max) { if (p.ground) p.vx -= Math.sign(p.vx) * fric * dt; if (Math.abs(p.vx) < max) p.vx = Math.sign(p.vx) * max; }
   if (jumpPressed) { p.buffer = .14; jumpPressed = false; }
