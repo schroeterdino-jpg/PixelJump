@@ -1,6 +1,6 @@
 # Isabels Spielewelt
 
-Spielesammlung für Kinder ab 11 Jahren. Ohne Werbung, ohne Internet, ohne Käufe.
+Spielesammlung für Kinder ab 11 Jahren. Ohne Werbung, ohne Käufe. Internet nur, um nach Updates zu schauen; die App meldet ein neues Update selbst.
 
 - `web/index.html` – Startmenü mit allen Spielen und Beenden-Knopf
 - `web/pixeljump.html` – Pixel Jump: Jump-and-Run mit Isabel (3 Welten, Tunnel, Renn-Knopf)

@@ -34,6 +34,13 @@ h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-siz
   <div class="tile" style="left:238px;top:214px;background:#e4d4ff" data-go="huelle.html"><canvas id="t6"></canvas><div class="lbl" style="font-size:12px">Handyhüllen-Werkstatt</div></div>
   <button class="btn" id="snd" style="left:14px;top:12px;width:44px;height:44px;background:#8e7bff;font-size:20px;border-radius:50%">🔊</button>
   <button class="btn" id="quit" style="right:14px;top:12px;width:120px;height:44px;background:#ff6b6b;font-size:18px">⏻ Beenden</button>
+  <div id="ver" style="position:absolute;right:14px;bottom:6px;font-size:11px;color:rgba(255,255,255,.8)"></div>
+  <div id="upd" style="position:absolute;inset:0;background:rgba(60,20,80,.55);display:none;align-items:center;justify-content:center"><div class="box" style="background:#fff;border-radius:24px;padding:20px 30px;text-align:center;color:#5a2a66;box-shadow:0 8px 0 rgba(0,0,0,.2);width:420px">
+    <div style="font-size:24px;font-weight:bold;color:#ff4f9a">✨ Neues Update da!</div>
+    <div id="u-txt" style="font-size:16px;margin-top:8px">Es gibt eine neue Version mit neuen Sachen. Jetzt installieren?</div>
+    <div id="u-bar" style="display:none;height:16px;border-radius:8px;background:#f0e3f5;margin-top:12px;overflow:hidden"><div id="u-fill" style="height:100%;width:0;background:linear-gradient(90deg,#ff8fc8,#c9a8ff)"></div></div>
+    <div id="u-row" style="display:flex;gap:14px;justify-content:center;margin-top:16px"><button class="btn" id="u-no" style="position:static;width:130px;height:46px;font-size:17px;background:#8e7bff">Später</button><button class="btn" id="u-yes" style="position:static;width:160px;height:46px;font-size:17px;background:#3fc77a">Installieren</button></div>
+  </div></div>
   <div id="ask"><div class="box">Spielewelt beenden?<div class="row"><button class="btn" id="no" style="background:#8e7bff">Nein</button><button class="btn" id="yes" style="background:#ff6b6b">Ja</button></div></div></div>
 </div>
 <script src="squishy-art.js"></script>
@@ -109,7 +116,22 @@ function quit() { if (window.PJ && PJ.beenden) PJ.beenden(); else { $("ask").sty
 $("quit").onclick = () => { $("ask").style.display = "flex"; };
 $("no").onclick = () => { $("ask").style.display = "none"; };
 $("yes").onclick = quit;
-window.pjBack = function () { if ($("ask").style.display === "flex") { $("ask").style.display = "none"; return true; } $("ask").style.display = "flex"; return true; };
+// Update
+const U = $("upd");
+function uShow(txt, bar, btns) { $("u-txt").textContent = txt; $("u-bar").style.display = bar ? "block" : "none"; $("u-row").style.display = btns ? "flex" : "none"; U.style.display = "flex"; }
+window.pjUpdate = function (st, x) {
+  if (st === "neu") uShow("Version " + x + " ist da – mit neuen Sachen. Jetzt installieren?", false, true);
+  else if (st === "laedt") { uShow("Update wird geladen … " + x + " %", true, false); $("u-fill").style.width = x + "%"; }
+  else if (st === "installiert") uShow("Gleich fragt Android: bitte auf „Aktualisieren“ tippen.", true, false);
+  else if (st === "erlauben") { uShow("Einmalig erlauben: Schalte „Aus dieser Quelle zulassen“ ein, geh zurück und tippe nochmal auf Installieren.", false, true); }
+  else if (st === "fehler") uShow("Das Update hat gerade nicht geklappt. Versuch es später nochmal.", false, true);
+};
+$("u-no").onclick = () => { U.style.display = "none"; };
+$("u-yes").onclick = () => { if (window.PJ && PJ.installieren) PJ.installieren(); };
+try { if (window.PJ && PJ.version) { $("ver").textContent = "Version " + PJ.version(); PJ.pruefen(); } } catch (e) { }
+
+window.pjBack = function () {
+  if (U.style.display === "flex") { U.style.display = "none"; return true; } if ($("ask").style.display === "flex") { $("ask").style.display = "none"; return true; } $("ask").style.display = "flex"; return true; };
 </script>
 </body>
 </html>
