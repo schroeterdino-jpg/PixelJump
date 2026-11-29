@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Squishy-Quetschen</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:linear-gradient(#fff4d6,#ffe0ef)}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+.panel{position:absolute;background:rgba(255,255,255,.88);border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.12);color:#5a2a66}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:16px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.2);border:0;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+#toast{position:absolute;left:30px;top:70px;width:390px;text-align:center;font-weight:bold;font-size:20px;color:#ff4f9a;text-shadow:0 2px 0 #fff;opacity:0;transition:opacity .3s;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="panel" style="left:455px;top:12px;width:330px;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:bold"><span style="font-size:17px">Squishy-Regal</span><span style="font-size:18px;color:#e6a800">⭐ <span id="stars">0</span></span></div>
+  <button class="btn" id="home" style="left:14px;top:14px;width:120px;height:40px;background:#8e7bff;font-size:15px">◀ Spielewelt</button>
+  <div class="panel" id="name" style="left:148px;top:14px;width:200px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px">Butter</div>
+  <div class="panel" style="left:14px;top:318px;width:426px;height:40px;display:flex;align-items:center;justify-content:center;font-size:13px;gap:14px"><span>👆 drücken = quetschen</span><span>✌️ auseinander = ziehen</span><span>🔄 kreisen = Kugel</span></div>
+  <div id="toast"></div>
+</div>
+<script src="squishy-art.js"></script>
+<script src="butter.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function fit() { const k = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`; }
+addEventListener("resize", fit); fit();
+const D = 2.5, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d"); c.scale(D, D);
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .2, slide = 0, when = 0) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+let noiseBuf = null;
+function squish(vol = .25, hz = 700) { // weiches Quetschgeräusch
+  if (!soundOn || !AC) return;
+  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * .4, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), t = AC.currentTime;
+  s.buffer = noiseBuf; f.type = "lowpass"; f.frequency.setValueAtTime(hz, t); f.frequency.exponentialRampToValueAtTime(150, t + .35);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .38); s.connect(f); f.connect(g); g.connect(AC.destination); s.start(t);
+}
+const ding = () => { tone(880, .12, "triangle", .14); tone(1320, .18, "triangle", .1, 0, .08); };
+
+// ---------- Freischalten
+const COST = [0, 0, 0, 10, 20, 35, 50, 70, 90, 115, 140, 170];
+let stars = 0, sel = 0;
+try { stars = +localStorage.getItem("quetsch-sterne") || 0; sel = +localStorage.getItem("quetsch-wahl") || 0; } catch (e) { }
+if (!(COST[sel] <= stars)) sel = 0;
+function saveSt() { try { localStorage.setItem("quetsch-sterne", stars); localStorage.setItem("quetsch-wahl", sel); } catch (e) { } }
+let toastT = 0;
+function toast(t) { $("toast").textContent = t; $("toast").style.opacity = 1; toastT = 2.2; }
+function addStars(n, x, y) {
+  const before = stars; stars += n; $("stars").textContent = stars; saveSt(); ding();
+  floats.push({ x, y, t: 1.2, txt: "+" + n + " ⭐" });
+  const neu = COST.findIndex((k, i) => k > before && k <= stars);
+  if (neu >= 0) { toast("Neu freigeschaltet: " + BUTTERS[neu].n + "!"); drawShelf(); tone(523, .2, "triangle", .15); tone(784, .3, "triangle", .15, 0, .15); }
+}
+
+// ---------- Regal
+const shelf = document.createElement("canvas"); shelf.width = 345 * D; shelf.height = 300 * D;
+const SX = 455, SY = 60;
+function tileXY(i) { return [SX + 20 + (i % 4) * 80, SY + 10 + Math.floor(i / 4) * 92]; }
+function drawShelf() {
+  const g = shelf.getContext("2d"); g.setTransform(D, 0, 0, D, -SX * D, -SY * D); g.clearRect(SX, SY, 345, 300);
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  BUTTERS.forEach((b, i) => {
+    const [x, y] = tileXY(i);
+    g.fillStyle = "rgba(255,255,255,.9)"; rrp(g, x - 4, y, 76, 84, 14); g.fill();
+    if (COST[i] <= stars) { butterSquishy(g, b, x + 30, y + 58, b.shape === "cube" ? .42 : .27); g.fillStyle = "#7a4a86"; g.font = "bold 10px Trebuchet MS"; g.fillText(b.n, x + 34, y + 77); }
+    else { g.fillStyle = "#e9d6ee"; g.font = "bold 30px Trebuchet MS"; g.fillText("?", x + 34, y + 52); g.fillStyle = "#a07aa0"; g.font = "bold 11px Trebuchet MS"; g.fillText("⭐ " + COST[i], x + 34, y + 75); }
+  });
+}
+drawShelf(); $("stars").textContent = stars;
+
+// ---------- Squishy (Textur + Verformung)
+const BASE = 290, CX = 215, N = 110; // Strips
+let tex = document.createElement("canvas"), bb = null;
+const dent = new Float32Array(N);
+let maxSt = 2, stretch = 1, stretchV = 0, round = 0, wob = 0, wobV = 0;
+function pick(i) {
+  sel = i; saveSt(); $("name").textContent = BUTTERS[i].n;
+  const b = BUTTERS[i], s = b.shape === "cube" ? 1.05 : b.shape === "roll" ? 1.0 : 1.05;
+  tex.width = 440 * D; tex.height = 300 * D; const g = tex.getContext("2d"); g.setTransform(D, 0, 0, D, 0, 0);
+  butterSquishy(g, b, 200 - (b.shape === "cube" ? 0 : 10), BASE - 6, s, true);
+  // Umriss suchen
+  const im = g.getImageData(0, 0, tex.width, tex.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9;
+  for (let y = 0; y < tex.height; y += 2) for (let x = 0; x < tex.width; x += 2) if (im[(y * tex.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; }
+  maxSt = Math.min(2.2, 212 / ((x1 - x0) / 2 / D));
+  bb = { x0: x0 / D, x1: x1 / D, y0: y0 / D, cx: (x0 + x1) / 2 / D, hw: (x1 - x0) / 2 / D, h: BASE - y0 / D };
+  dent.fill(0); stretch = 1; round = 0; wob = -.15; wobV = 0;
+}
+pick(sel);
+const R0 = 82; // Kugel-Radius
+function stripGeo(i) {
+  const u = (i + .5) / N * 2 - 1; // -1..1
+  const sx = stretch * (1 + avgDent() * .25);
+  const hwNow = bb.hw * sx * (1 - round) + R0 * round;
+  const x = CX + u * hwNow;
+  const hp = R0 * Math.sqrt(Math.max(0, 1 - u * u));
+  const restH = bb.h * (1 - dent[i] * .75) / Math.sqrt(stretch) * (1 + wob * (1 - Math.abs(u)) * .5);
+  const top = (BASE - restH) * (1 - round) + (BASE - R0 - hp * (1 - dent[i] * .5)) * round;
+  const bot = BASE * (1 - round) + (BASE - R0 + hp) * round;
+  return { x, top, bot, w: hwNow * 2 / N };
+}
+let dAvg = 0;
+function avgDent() { return dAvg; }
+function drawSquishy() {
+  let s = 0; for (let i = 0; i < N; i++) s += dent[i]; dAvg = s / N;
+  // Schatten
+  const sw = (bb.hw * stretch * (1 - round) + R0 * round) * 1.15;
+  const sg = c.createRadialGradient(CX, BASE, 4, CX, BASE, sw); sg.addColorStop(0, "rgba(90,40,30,.28)"); sg.addColorStop(1, "rgba(90,40,30,0)");
+  c.fillStyle = sg; c.beginPath(); c.ellipse(CX, BASE, sw, 16, 0, 0, 7); c.fill();
+  const srcW = (bb.x1 - bb.x0) / N;
+  for (let i = 0; i < N; i++) {
+    const g = stripGeo(i); if (g.bot - g.top < .5) continue;
+    c.drawImage(tex, (bb.x0 + i * srcW) * D, bb.y0 * D, srcW * D, bb.h * D, g.x - g.w / 2, g.top, g.w + .7, g.bot - g.top);
+  }
+  // Kugel-Glanz
+  if (round > .3) { c.globalAlpha = (round - .3) * 1.2; const gl = c.createRadialGradient(CX - R0 * .35, BASE - R0 * 1.4, 2, CX - R0 * .35, BASE - R0 * 1.4, R0 * .5); gl.addColorStop(0, "rgba(255,255,255,.7)"); gl.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = gl; c.beginPath(); c.arc(CX - R0 * .35, BASE - R0 * 1.4, R0 * .5, 0, 7); c.fill(); c.globalAlpha = 1; }
+}
+
+// ---------- Eingabe
+const ptr = new Map(); // id -> {x,y,sx,sy,lastAng,turn,mode}
+let pinch = null, maxDent = 0, ballDone = false, stretchDone = false, lastSquishSnd = 0;
+function toStage(e) { const r = $("stage").getBoundingClientRect(), k = r.width / 800; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+function stripAt(x) { const g0 = stripGeo(0), g1 = stripGeo(N - 1); return Math.round((x - g0.x) / ((g1.x - g0.x) || 1) * (N - 1)); }
+function onBody(x, y) { const L = stripGeo(0).x - 30, Rr = stripGeo(N - 1).x + 30; return x > L && x < Rr && y > BASE - Math.max(bb.h, R0 * 2) - 40 && y < BASE + 20; }
+$("c").addEventListener("pointerdown", e => {
+  audio(); const [x, y] = toStage(e);
+  // Regal
+  if (x > SX) { for (let i = 0; i < 12; i++) { const [tx, ty] = tileXY(i); if (x > tx - 4 && x < tx + 72 && y > ty && y < ty + 84) { if (COST[i] <= stars) { if (i !== sel) { pick(i); squish(.2, 900); } } else toast("Noch " + (COST[i] - stars) + " ⭐ sammeln!"); } } return; }
+  if (!onBody(x, y)) return;
+  const edge = Math.abs(x - CX) > (stripGeo(N - 1).x - CX) * .72;
+  ptr.set(e.pointerId, { x, y, sx: x, sy: y, ang: null, mode: edge ? "zieh" : "druck", t: 0, st: stretch });
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d0: Math.max(30, Math.abs(a.x - b.x)), s0: stretch }; }
+  squish(.18, 600 + Math.random() * 300);
+});
+addEventListener("pointermove", e => {
+  const p = ptr.get(e.pointerId); if (!p) return; const [x, y] = toStage(e);
+  const dx = x - p.x, dy = y - p.y, len = Math.hypot(dx, dy);
+  if (len > 2.5) { // Kreisen erkennen
+    const a = Math.atan2(dy, dx);
+    if (p.ang !== null) { let d = a - p.ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1.3 && ptr.size === 1 && p.mode === "druck") round = Math.min(1, round + Math.abs(d) * .075); }
+    p.ang = a; p.x = x; p.y = y;
+  }
+  if (pinch && ptr.size >= 2) { const [a, b] = [...ptr.values()]; stretch = Math.max(.75, Math.min(maxSt, pinch.s0 * Math.abs(a.x - b.x) / pinch.d0)); }
+  else if (p.mode === "zieh") { const side = Math.sign(p.sx - CX) || 1; stretch = Math.max(.75, Math.min(maxSt, p.st + (x - p.sx) * side / bb.hw)); }
+});
+function up(e) {
+  const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null;
+  if (maxDent > .3 && ptr.size === 0) { addStars(1, p.x, p.y - 30); maxDent = 0; }
+  if (stretch > Math.min(1.5, maxSt * .85) && !stretchDone) { stretchDone = true; addStars(2, CX, BASE - 150); }
+  squish(.12, 400);
+}
+addEventListener("pointerup", up); addEventListener("pointercancel", up);
+
+// ---------- Ablauf
+let floats = [], time = 0, last = performance.now();
+function step(dt) {
+  // Drücken
+  let pressing = false;
+  for (const p of ptr.values()) {
+    if (p.mode !== "druck" || pinch) continue; pressing = true; p.t += dt;
+    const ci = stripAt(p.x), depth = Math.min(.62, .25 + p.t * .5), wdt = N * .13;
+    for (let i = Math.max(0, ci - 40); i < Math.min(N, ci + 40); i++) { const g = Math.exp(-((i - ci) ** 2) / (2 * wdt * wdt)) * depth; if (dent[i] < g) dent[i] += (g - dent[i]) * Math.min(1, dt * 7); }
+    if (time - lastSquishSnd > .5 && p.t < 1.2) { lastSquishSnd = time; squish(.08, 500); }
+  }
+  for (let i = 0; i < N; i++) { if (dent[i] > maxDent) maxDent = dent[i]; }
+  // langsam zurück (Slow-Rising)
+  const pressedSet = pressing;
+  for (let i = 0; i < N; i++) dent[i] *= Math.exp(-dt * (pressedSet ? .25 : .9));
+  if (!pinch && ![...ptr.values()].some(p => p.mode === "zieh")) { const f = stretch - 1; stretchV += (-f * 18 - stretchV * 5) * dt; stretch += stretchV * dt; if (Math.abs(stretch - 1) < .02) stretchDone = false; } else stretchV = 0;
+  if (!(ptr.size === 1 && [...ptr.values()][0].mode === "druck")) round = Math.max(0, round - dt * .22);
+  if (round > .9 && !ballDone) { ballDone = true; addStars(3, CX, BASE - 190); }
+  if (round < .3) ballDone = false;
+  wobV += (-wob * 40 - wobV * 6) * dt; wob += wobV * dt;
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("toast").style.opacity = 0; }
+}
+function draw() {
+  c.fillStyle = lin(c, 0, 0, 0, 370, ["#fff4d6", "#ffe0ef"]); c.fillRect(0, 0, 800, 370);
+  c.fillStyle = "rgba(255,255,255,.5)"; for (let i = 0; i < 14; i++) { c.beginPath(); c.arc((i * 97) % 440, 70 + (i * 53) % 200, 3 + i % 4 * 3, 0, 7); c.fill(); }
+  c.fillStyle = "#f5c9a0"; c.fillRect(0, BASE, 445, 370 - BASE); c.fillStyle = "#e8b488"; c.fillRect(0, BASE, 445, 5);
+  drawSquishy();
+  for (const p of ptr.values()) { c.fillStyle = "rgba(255,255,255,.45)"; c.beginPath(); c.arc(p.x, p.y, 20, 0, 7); c.fill(); c.strokeStyle = "rgba(255,95,168,.7)"; c.lineWidth = 3; c.stroke(); }
+  c.drawImage(shelf, SX, SY, 345, 300);
+  const [tx, ty] = tileXY(sel); c.strokeStyle = "#ff5fa8"; c.lineWidth = 3; rrp(c, tx - 4, ty, 76, 84, 14); c.stroke();
+  c.textAlign = "center"; c.font = "bold 20px Trebuchet MS";
+  for (const f of floats) { f.t -= 1 / 60; f.y -= .6; c.globalAlpha = Math.max(0, Math.min(1, f.t)); c.fillStyle = "#ff4f9a"; c.fillText(f.txt, f.x, f.y); }
+  c.globalAlpha = 1; floats = floats.filter(f => f.t > 0);
+}
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt; step(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+function home() { location.href = "index.html"; }
+$("home").onclick = home;
+window.pjPause = function () { };
+window.pjBack = function () { home(); return true; };
+</script>
+</body>
+</html>

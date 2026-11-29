@@ -9,11 +9,11 @@
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Trebuchet MS",Verdana,sans-serif;background:linear-gradient(#ffb3dc,#c7a8ff 55%,#9fd8ff)}
 #stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0}
 #bg{position:absolute;inset:0;width:800px;height:370px}
-h1{position:absolute;margin:0;left:0;right:0;top:18px;text-align:center;font-size:38px;color:#fff;letter-spacing:1px;text-shadow:0 3px 0 #c2408f,0 6px 0 rgba(120,30,90,.35)}
-.tile{position:absolute;top:92px;width:220px;height:210px;border-radius:26px;box-shadow:0 7px 0 rgba(0,0,0,.18),0 10px 24px rgba(80,30,120,.25);overflow:hidden;border:4px solid #fff;transition:transform .12s}
+h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-size:32px;color:#fff;letter-spacing:1px;text-shadow:0 3px 0 #c2408f,0 6px 0 rgba(120,30,90,.35)}
+.tile{position:absolute;width:156px;height:140px;border-radius:22px;box-shadow:0 7px 0 rgba(0,0,0,.18),0 10px 24px rgba(80,30,120,.25);overflow:hidden;border:4px solid #fff;transition:transform .12s}
 .tile:active{transform:scale(.96)}
-.tile .lbl{position:absolute;bottom:0;left:0;right:0;height:50px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:bold;color:#5a2a66}
-.tile canvas{position:absolute;left:0;top:0;width:212px;height:152px}
+.tile .lbl{position:absolute;bottom:0;left:0;right:0;height:28px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:14px;white-space:nowrap;font-weight:bold;color:#5a2a66}
+.tile canvas{position:absolute;left:0;top:-2px;width:148px;height:106px}
 .btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:16px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.2);border:0;font-family:inherit}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
 #ask{position:absolute;inset:0;background:rgba(60,20,80,.55);display:none;align-items:center;justify-content:center}
@@ -26,14 +26,18 @@ h1{position:absolute;margin:0;left:0;right:0;top:18px;text-align:center;font-siz
 <div id="stage">
   <canvas id="bg"></canvas>
   <h1>✨ Isabels Spielewelt ✨</h1>
-  <div class="tile" style="left:38px;background:#7fd3ff" data-go="pixeljump.html"><canvas id="t1"></canvas><div class="lbl">Pixel Jump</div></div>
-  <div class="tile" style="left:288px;background:#ffc2e0" data-go="squishy.html"><canvas id="t2"></canvas><div class="lbl">Squishy-Glas</div></div>
-  <div class="tile" style="left:538px;background:#ffe2a8" data-go="dumpling.html"><canvas id="t3"></canvas><div class="lbl">Dumpling-Werkstatt</div></div>
-  <button class="btn" id="snd" style="left:16px;bottom:14px;width:44px;height:44px;background:#8e7bff;font-size:20px;border-radius:50%">🔊</button>
-  <button class="btn" id="quit" style="right:16px;bottom:14px;width:130px;height:44px;background:#ff6b6b;font-size:18px">⏻ Beenden</button>
+  <div class="tile" style="left:70px;top:62px;background:#7fd3ff" data-go="pixeljump.html"><canvas id="t1"></canvas><div class="lbl">Pixel Jump</div></div>
+  <div class="tile" style="left:238px;top:62px;background:#ffc2e0" data-go="squishy.html"><canvas id="t2"></canvas><div class="lbl">Squishy-Glas</div></div>
+  <div class="tile" style="left:406px;top:62px;background:#ffe2a8" data-go="dumpling.html"><canvas id="t3"></canvas><div class="lbl">Dumpling-Werkstatt</div></div>
+  <div class="tile" style="left:574px;top:62px;background:#c8f0c0" data-go="ludo.html"><canvas id="t4"></canvas><div class="lbl" style="font-size:11.5px">Mensch ärgere dich nicht</div></div>
+  <div class="tile" style="left:70px;top:214px;background:#fff0b8" data-go="quetsch.html"><canvas id="t5"></canvas><div class="lbl">Squishy-Quetschen</div></div>
+  <button class="btn" id="snd" style="left:14px;top:12px;width:44px;height:44px;background:#8e7bff;font-size:20px;border-radius:50%">🔊</button>
+  <button class="btn" id="quit" style="right:14px;top:12px;width:120px;height:44px;background:#ff6b6b;font-size:18px">⏻ Beenden</button>
   <div id="ask"><div class="box">Spielewelt beenden?<div class="row"><button class="btn" id="no" style="background:#8e7bff">Nein</button><button class="btn" id="yes" style="background:#ff6b6b">Ja</button></div></div></div>
 </div>
 <script src="squishy-art.js"></script>
+<script src="tiere.js"></script>
+<script src="butter.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -71,6 +75,16 @@ squishy(g, 82, 120, 5, 22); squishy(g, 130, 124, 3, 18); squishy(g, 112, 88, 1, 
 g = hi("t3", 212, 152);
 basket(g, 106, 140, 70, false); dumpling(g, 106, 120, 46, { dough: "rainbow", glitter: true }); basket(g, 106, 140, 70, true);
 g.fillStyle = "rgba(255,255,255,.7)"; for (const [x, y] of [[60, 30], [150, 24], [176, 50]]) star(g, x, y, 6);
+
+// Kachel 4: Mensch ärgere dich nicht
+g = hi("t4", 212, 152);
+g.fillStyle = "rgba(255,255,255,.7)"; rrp(g, 36, 14, 140, 124, 18); g.fill();
+for (let i = 0; i < 5; i++) for (const [a, b] of [[i, 2], [2, i]]) { g.beginPath(); g.arc(62 + a * 22, 32 + b * 22, 8, 0, 7); g.fillStyle = a === 2 && b === 2 ? "#ffd23a" : "#fff"; g.fill(); g.strokeStyle = "rgba(120,80,120,.35)"; g.lineWidth = 2; g.stroke(); }
+animal(g, 0, 60, 70, 1.5); animal(g, 2, 152, 70, 1.5); animal(g, 1, 84, 132, 1.5); animal(g, 3, 130, 132, 1.5);
+// Kachel 5: Squishy-Quetschen
+g = hi("t5", 212, 152);
+butterSquishy(g, BUTTERS[4], 82, 140, .5); butterSquishy(g, BUTTERS[0], 96, 96, .55); butterSquishy(g, BUTTERS[5], 158, 70, .5);
+g.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y] of [[30, 26], [70, 18], [190, 110]]) star(g, x, y, 5);
 
 // Ton (gilt für alle Spiele)
 let soundOn = true; try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }

@@ -17,7 +17,7 @@ jobs:
 
       - name: Pruefung Spiel-Code
         run: |
-          node --check web/squishy-art.js
+          for f in web/*.js; do node --check "$f" || exit 1; done
           for f in web/*.html; do
             python3 -c "import re,sys;s=open(sys.argv[1]).read();open('/tmp/spiel.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" "$f"
             node --check /tmp/spiel.js || { echo "Fehler in $f"; exit 1; }
