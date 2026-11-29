@@ -9,6 +9,8 @@ Spielesammlung für Kinder ab 11 Jahren. Ohne Werbung, ohne Käufe. Internet nur
 - `web/ludo.html` – Mensch ärgere dich nicht: 2–4 Spieler, auch Computer (Füchse, Mäuse, Pferde, Affen)
 - `web/quetsch.html` – Squishy-Quetschen: quetschen, ziehen, zur Kugel rollen, Sterne sammeln
 - `web/huelle.html` – Handyhüllen-Werkstatt: Hülle aussuchen, bemalen, Glitzer, Sticker, Kette, Sammlung
+- `web/rpg.html` – Rollenspiel „Rette den Drachen“: 6 Welten mit Rätseln, ohne Kämpfe, speichert automatisch
+- `web/rpg-town.png`, `web/rpg-dungeon.png` – Pixel-Grafiken von Kenney (kenney.nl, CC0 / frei nutzbar)
 - `web/tiere.js` – Tierfiguren für Mensch ärgere dich nicht
 - `web/butter.js` – Butter-, Erdbeer- und Melonen-Squishies
 - `web/squishy-art.js` – gemeinsame Zeichnungen für Squishies und Dumplings

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Rette den Drachen</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:#1b1420}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0;overflow:hidden}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+.panel{position:absolute;background:rgba(255,248,236,.95);border:3px solid #3b2a2a;border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.35);color:#3b2a2a}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3);border:3px solid #3b2a2a;box-shadow:0 4px 0 rgba(0,0,0,.35);font-family:inherit;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+#inv{display:flex;gap:5px}
+.slot{width:38px;height:38px;border-radius:8px;background:#ead6b8;border:2px solid #b08a62;position:relative}
+.slot canvas{width:34px;height:34px;image-rendering:pixelated}
+.slot small{position:absolute;right:2px;bottom:-1px;font-size:12px;font-weight:bold}
+#dlg{left:150px;top:262px;width:510px;height:98px;padding:8px 12px;display:none;gap:12px;align-items:center}
+#dlg .av{width:66px;height:66px;border-radius:10px;background:#d9eec8;border:2px solid #8ab070;display:flex;align-items:center;justify-content:center;flex:none}
+#dlg .av canvas{width:56px;height:56px;image-rendering:pixelated}
+#toast{position:absolute;left:0;right:0;top:92px;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+#toast span{display:inline-block;background:rgba(59,42,42,.9);color:#fff;font-weight:bold;font-size:16px;padding:6px 16px;border-radius:12px}
+.ov{position:absolute;inset:0;background:rgba(27,20,32,.7);display:none;align-items:center;justify-content:center}
+.ov .box{background:#fff8ec;border:4px solid #3b2a2a;border-radius:18px;padding:16px 26px;text-align:center;color:#3b2a2a;box-shadow:0 6px 0 rgba(0,0,0,.4);max-width:560px}
+.ov h2{margin:0 0 6px;font-size:26px;color:#c8405a}
+.ov .col{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:12px}
+.ov .btn{position:static;width:240px;height:44px;font-size:17px}
+#pz-close{left:578px;top:46px;width:110px;height:38px;background:#8e7bff;font-size:15px;display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="panel" id="hud1" style="left:10px;top:10px;width:232px;height:52px;padding:4px 10px"><div id="wname" style="font-size:15px;font-weight:bold"></div><div style="font-size:13px">🪙 <span id="coins">0/5</span> &nbsp; 🐉 Burg: <span id="dots"></span></div></div>
+  <div class="panel" id="hud2" style="left:556px;top:10px;width:234px;min-height:46px;padding:4px 10px;font-size:13px"><div style="font-weight:bold;font-size:14px">📜 Aufgabe</div><div id="task"></div></div>
+  <div class="panel" id="hud3" style="left:10px;top:296px;width:136px;height:64px;padding:3px 6px"><div style="font-size:10px;font-weight:bold">🎒 Rucksack</div><div id="inv"></div></div>
+  <button class="btn" id="owl" style="left:680px;top:300px;width:56px;height:56px;background:#c8955f;font-size:28px;border-radius:50%">🦉</button>
+  <button class="btn" id="pause" style="left:742px;top:300px;width:48px;height:56px;background:#8e7bff;font-size:20px">‖</button>
+  <div class="panel" id="dlg"><div class="av"><canvas id="av"></canvas></div><div style="flex:1"><div id="dname" style="font-weight:bold;color:#3a8a3a;font-size:15px"></div><div id="dtext" style="font-size:15px"></div></div><button class="btn" id="dnext" style="position:static;width:48px;height:40px;background:#3fc77a;font-size:18px;flex:none">▶</button></div>
+  <div id="toast"><span id="toastt"></span></div>
+  <button class="btn" id="pz-close">✕ Zurück</button>
+  <div class="ov" id="o-title"><div class="box"><h2>🐉 Rette den Drachen</h2><div style="font-size:15px">Der kleine Drache Funkel ist in der Burg hinter den Bergen eingesperrt.<br>Nur du kannst ihn befreien!</div><div class="col">
+    <button class="btn" id="t-cont" style="background:#3fc77a">Weiterspielen</button>
+    <button class="btn" id="t-new" style="background:#ffb04a">Neues Spiel</button>
+    <button class="btn" id="t-home" style="background:#8e7bff">◀ Zur Spielewelt</button></div></div></div>
+  <div class="ov" id="o-ask"><div class="box"><h2>Neues Spiel?</h2><div style="font-size:15px">Dein alter Spielstand wird dabei gelöscht.</div><div class="col">
+    <button class="btn" id="a-yes" style="background:#ff6b6b">Ja, neu anfangen</button>
+    <button class="btn" id="a-no" style="background:#8e7bff">Nein</button></div></div></div>
+  <div class="ov" id="o-pause"><div class="box"><h2>Pause</h2><div class="col">
+    <button class="btn" id="p-go" style="background:#3fc77a">Weiter</button>
+    <button class="btn" id="p-home" style="background:#8e7bff">◀ Zur Spielewelt</button></div><div style="font-size:12px;margin-top:10px;color:#8a6a5a">Dein Spiel wird automatisch gespeichert.</div></div></div>
+  <div class="ov" id="o-world"><div class="box"><div id="w-num" style="font-size:15px;font-weight:bold;color:#8a6a5a"></div><h2 id="w-title"></h2><div id="w-text" style="font-size:15px"></div><div class="col"><button class="btn" id="w-go" style="background:#3fc77a">Los geht's!</button></div></div></div>
+  <div class="ov" id="o-end" style="background:none"><div class="box" style="background:rgba(255,248,236,.94);margin-top:150px"><h2>🎉 Geschafft!</h2><div style="font-size:15px">Du hast Funkel befreit! Er fliegt dich nach Hause.</div><div id="e-coins" style="font-size:15px;margin-top:6px;font-weight:bold"></div><div class="col" style="flex-direction:row;justify-content:center">
+    <button class="btn" id="e-new" style="background:#ffb04a;width:200px">Nochmal spielen</button>
+    <button class="btn" id="e-home" style="background:#8e7bff;width:200px">◀ Zur Spielewelt</button></div></div></div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function fit() { const k = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`; }
+addEventListener("resize", fit); fit();
+const D = 2, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d"); c.scale(D, D); c.imageSmoothingEnabled = false;
+const DATA = {"maps":[["##############################","#c.........................bc#","#.........c..T............T..#","#.............1.............h#","#..t.....p.t.:::::......tb...#","#......2.....::w::...........#","#===========s==::============E","#==============::============E","#............................#","#.T.............3..ffffff....#","#.............t....f..c.f....#","#...m............T...m..f....#","#c....b.....bO.....ffffff..m.#","##############################"],["##############################","#c....##.........##.......#.c#","#..O..##.T.R...b.##....T..#..#","#.....##.....##..##...U...#..#","#.b1..##.....##....c......#..#","#............##...........G..#","#========================.G==E","#=========...##...........G..#","#............##...s.......#..#","#.....##..O..##.....##..b.#..#","#..T..##........Y...##....#..#","#.....##...T....T...##.O..#..#","#...N.##.b..c.......##...c#..#","##############################"],["##############################","#c.............~~..........b.#","#..T...........~~...T........#","#............M.~~............#","#..............~~......c...o.#","#.o...1....c...~~..o.........#","#..............~~............#","#====s=========XX============E","#==============XX============E","#..............~~............#","#.....b........~~.....b......#","#...T.......T..~~........T...#","#c.............~~...........c#","##############################"],["##############################","#c........#.........#.......c#","#.._......#.^.......#........#","#.........#.......^.#..r.....#","#...B.....#..V......#........#","#.........#.....V...#........#","#.1..r....G.........g........E","#....r....#..r.rr...#........#","#.....B...#.........#........#","#.........#...V.....#........#","#......._.#.........#.....r..#","#.L.......#.l....^..#........#","#........c#........c#......c.#","##############################"],["##############################","#c.....................#....c#","#........T.............#.....#","#...................T..#.....#","#......................#.....#","#...1........2........4#.....#","#=========s============G=====E","#======================G=====E","#................3.....#.....#","#.......r..............#.....#","#.T....................#.....#","#..........T.......r...#.....#","#c....................c#....c#","##############################"],["##############################","#c........#.c........#.......#","#..k...k..#...k......#..Q....#","#.........#.......P..#.......#","#.........#..........#.......#","#.........#.....1....#.......#","#============================#","#============================#","#.........#..........#.......#","#.........#..........#.......#","#.........#..........#.......#","#..k...k..#...k...k..#.......#","#c........#........c.#......c#","##############################"]],"houses":[[[4,1,"rot"],[19,1,"grau"],[8,9,"rot"]],[],[[8,1,"mühle"]],[],[[3,1,"grau"],[12,1,"rot"],[16,9,"grau"]],[]],"starts":[[2,6],[1,6],[1,7],[1,5],[1,6],[1,6]]};
+const MW = 30, MH = 14, T = 48;
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "square", vol = .06, slide = 0, when = 0) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const sStep = () => tone(180 + Math.random() * 40, .04, "triangle", .05);
+const sCoin = () => { tone(988, .08, "square", .06); tone(1319, .2, "square", .06, 0, .08); };
+const sItem = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .12, "square", .05, 0, i * .08));
+const sTalk = () => tone(600 + Math.random() * 200, .03, "square", .03);
+const sBad = () => { tone(220, .15, "sawtooth", .05); tone(160, .25, "sawtooth", .05, 0, .12); };
+const sGood = () => [659, 784, 988, 1319].forEach((f, i) => tone(f, .15, "triangle", .1, 0, i * .1));
+const sPush = () => tone(90, .12, "triangle", .12, -30);
+
+// ---------- Grafik
+const IM = { town: new Image(), dun: new Image() };
+let loaded = 0; IM.town.onload = IM.dun.onload = () => { if (++loaded === 2) ready(); };
+IM.town.src = "rpg-town.png"; IM.dun.src = "rpg-dungeon.png";
+function tinted(img, col) { const k = document.createElement("canvas"); k.width = img.width; k.height = img.height; const g = k.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = col; g.fillRect(0, 0, k.width, k.height); return k; }
+function px16(fn) { const k = document.createElement("canvas"); k.width = k.height = 16; const g = k.getContext("2d"); fn(g); return k; }
+let SH = {}, WATER = [], BRIDGE, SNOW, DRAGON;
+const DRG = ["................", "...kk......kk...", "..kyyk....kyyk..", "...kkkkkkkkkk...", "..kggggggggggk..", ".kggwwggggwwggk.", ".kggwkggggwkggk.", ".kgggppggppgggk.", "kk.kggggggggk.kk", "kGk.kkggggkk.kGk", "kGGkgyyyyyygkGGk", ".kGkgyyyyyygkGk.", "..kkgyyyyyygkk..", "...kggyyyyggk...", "...kgk.kk.kgk...", "....k......k...."];
+function makeArt() {
+  SH.town = IM.town; SH.dun = IM.dun;
+  SH.winter = tinted(IM.town, "rgba(225,240,255,.55)");
+  SH.ice = tinted(IM.dun, "rgba(150,200,255,.45)");
+  for (let f = 0; f < 2; f++) WATER.push(px16(g => { g.fillStyle = "#4aa3e8"; g.fillRect(0, 0, 16, 16); g.fillStyle = "#3a8ad0"; for (let i = 0; i < 6; i++) g.fillRect((i * 5 + f * 3) % 16, (i * 7) % 16, 3, 1); g.fillStyle = "#bfe6ff"; for (let i = 0; i < 4; i++) g.fillRect((i * 9 + f * 5 + 2) % 15, (i * 4 + 3) % 16, 2, 1); }));
+  BRIDGE = px16(g => { g.fillStyle = "#4aa3e8"; g.fillRect(0, 0, 16, 16); for (let y = 0; y < 16; y += 4) { g.fillStyle = "#b57a45"; g.fillRect(0, y, 16, 3); g.fillStyle = "#8a5530"; g.fillRect(0, y + 3, 16, 1); g.fillRect(3 + (y % 8), y + 1, 1, 1); } });
+  SNOW = px16(g => { g.fillStyle = "#eef6ff"; g.fillRect(0, 0, 16, 16); g.fillStyle = "#d6e6f8"; for (let i = 0; i < 9; i++) g.fillRect((i * 7) % 16, (i * 5) % 16, 2, 1); g.fillStyle = "#fff"; for (let i = 0; i < 5; i++) g.fillRect((i * 11 + 3) % 16, (i * 3 + 1) % 16, 1, 1); });
+  const pal = { k: "#3b2a2a", g: "#5fc06a", G: "#3a8a4a", y: "#ffe28a", w: "#ffffff", p: "#ff8fb0" };
+  DRAGON = px16(g => DRG.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } })));
+}
+function tile(sheet, i, x, y, s = T) { const img = SH[sheet]; c.drawImage(img, (i % 12) * 16, Math.floor(i / 12) * 16, 16, 16, x, y, s, s); }
+function iconTo(cvs, sheet, i) { cvs.width = cvs.height = 64; const g = cvs.getContext("2d"); g.imageSmoothingEnabled = false; if (sheet === "drache") g.drawImage(DRAGON, 0, 0, 64, 64); else g.drawImage(SH[sheet], (i % 12) * 16, Math.floor(i / 12) * 16, 16, 16, 0, 0, 64, 64); }
+
+// ---------- Spielstand
+let G = null;
+function freshState() { return { w: 0, x: DATA.starts[0][0], y: DATA.starts[0][1], f: {}, inv: {}, taken: {}, coins: [0, 0, 0, 0, 0, 0], blocks: null, seenIntro: {} }; }
+function save() { try { localStorage.setItem("rpg-spiel", JSON.stringify(G)); } catch (e) { } }
+function loadSave() { try { return JSON.parse(localStorage.getItem("rpg-spiel") || "null"); } catch (e) { return null; } }
+
+// ---------- Welten (Texte und Abläufe)
+const ISA = ["dun", 99, "Isabel"];
+const W = [];
+function npc(spr, name) { return { spr, name }; }
+// Welt 1: Dorf
+W[0] = {
+  name: "🏡 Welt 1: Das Dorf", ground: "gras", wall: ["town", 19], sheet: "town",
+  intro: "Der grimmige Ritter Rabatz hat den kleinen Drachen Funkel in seine Burg gesperrt. Hilf ihm!<br><br>👆 Tippe auf eine Stelle, um dorthin zu laufen.<br>Tippe Leute und Dinge an, um mit ihnen zu reden.",
+  npcs: { 1: npc(85, "Bürgermeister Bodo"), 2: npc(100, "Oma Greta"), 3: npc(88, "Tim") },
+  sign: "← Dorfplatz      Alte Mauer →",
+  talk(id) {
+    const f = G.f, p = G.inv.pilze || 0;
+    if (id === "1") {
+      if (!f.bodo) { f.bodo = 1; return [["Isabel! Gut, dass du da bist."], ["Ritter Rabatz hat den kleinen Drachen Funkel in seine Burg hinter den Bergen gesperrt!"], ["Der Weg dorthin führt über die alte Mauer im Osten. Aber ohne Leiter kommt da keiner rüber."], ["Oma Greta hat eine Leiter. Sie steht vor ihrem roten Haus oben links. Frag sie doch mal!"]]; }
+      return f.leiter ? [["Viel Glück, Isabel! Die Mauer ist ganz im Osten, am Ende des Weges."]] : [["Oma Greta steht vor dem roten Haus oben links."]];
+    }
+    if (id === "2") {
+      if (!f.bodo) return [["Hallo Isabel! Schön, dich zu sehen. Geh doch mal zum Bürgermeister, er sucht dich!"]];
+      if (!f.greta) { f.greta = 1; return [["Meine Leiter? Die bekommst du gern! Aber erst brauche ich deine Hilfe."], ["Ich möchte Pilzsuppe kochen. Bringst du mir 3 rote Pilze?"], ["Sie wachsen überall im Dorf. Einer steht sogar in Tims Garten!"]]; }
+      if (f.leiter) return [["Pass gut auf dich auf, Isabel!"]];
+      if (p < 3) return [["Du hast " + p + " von 3 Pilzen. Schau gut hin, auch hinter Zäunen!"]];
+      G.inv.pilze = p - 3; f.leiter = 1; G.inv.leiter = 1;
+      return [["Wunderbar, 3 Pilze! Danke schön!"], ["Hier, nimm meine Leiter. Damit kommst du über die alte Mauer."], [null, "🪜 Du hast die Leiter bekommen!", "item"]];
+    }
+    if (id === "3") return f.greta ? [["In unserem Garten wächst ein Pilz! Der Eingang ist links am Zaun."]] : [["Hi Isabel! Wusstest du, dass im Dorf 5 Goldtaler versteckt sind?"]];
+  },
+  bang(id) { const f = G.f; if (id === "1") return !f.bodo; if (id === "2") return (f.bodo && !f.greta) || (f.greta && !f.leiter && (G.inv.pilze || 0) >= 3); return false; },
+  exit() { if (G.f.leiter) return [["Isabel stellt die Leiter an die alte Mauer und klettert hinüber …", ISA]]; return [["Die alte Mauer ist viel zu hoch. Ich brauche eine Leiter!", ISA]]; },
+  exitOk() { return !!G.f.leiter; },
+  task() { const f = G.f; if (!f.bodo) return "Rede mit dem Bürgermeister."; if (!f.greta) return "Frag Oma Greta nach der Leiter."; if (!f.leiter) return "Sammle 3 Pilze für Oma Greta (" + Math.min(3, G.inv.pilze || 0) + "/3)."; return "Klettere über die alte Mauer im Osten."; },
+  hints() { const f = G.f; if (!f.bodo) return ["Der Bürgermeister steht oben in der Mitte des Dorfes. Über ihm leuchtet ein gelbes Ausrufezeichen."];
+    if (!f.greta) return ["Oma Greta steht links neben dem roten Haus oben links."];
+    if (!f.leiter && (G.inv.pilze || 0) < 3) return ["Die roten Pilze stehen im Gras. Schau in alle Ecken des Dorfes!", "Ein Pilz ist unten links, einer unten rechts und einer in Tims Garten. Den Eingang zum Garten findest du an der linken Seite des Zauns."];
+    if (!f.leiter) return ["Bring die 3 Pilze zu Oma Greta."];
+    return ["Geh auf dem Weg ganz nach rechts zur alten Mauer und tippe sie an."]; },
+};
+// Welt 2: Zauberwald
+W[1] = {
+  name: "🌲 Welt 2: Der Zauberwald", ground: "gras", wall: ["town", 19], sheet: "town",
+  intro: "Hinter der Mauer beginnt der Zauberwald. Hier leben Zauberer und leuchtende Pilze. Ein magisches Tor versperrt den Weg …",
+  npcs: { 1: npc(84, "Zauberer Zimbo") },
+  sign: "Erst die Farbe der Erdbeere, dann die Farbe des Himmels, dann die Farbe der Sonne – und zuletzt die Farbe des Grases.",
+  talk(id) {
+    const f = G.f;
+    if (!f.zimbo) { f.zimbo = 1; return [["Huhu! Ich bin Zimbo, der Waldzauberer."], ["Du willst zur Burg? Dann musst du durch das magische Tor im Osten."], ["Es öffnet sich nur, wenn man die vier Leuchtpilze in der richtigen Reihenfolge antippt."], ["Die Reihenfolge steht auf dem alten Stein in der Mitte des Waldes. Lies genau!"]]; }
+    if (f.tor2) return [["Das Tor ist offen! Du bist ein kluges Mädchen, Isabel."]];
+    return [["Falsche Reihenfolge? Dann gehen alle Lichter wieder aus. Einfach nochmal von vorn!"]];
+  },
+  bang() { return !G.f.zimbo; },
+  task() { const f = G.f; if (!f.zimbo) return "Rede mit dem Zauberer."; if (!f.stein2) return "Lies den alten Stein im Wald."; if (!f.tor2) return "Tippe die 4 Leuchtpilze in der richtigen Reihenfolge an."; return "Geh durch das magische Tor nach Osten."; },
+  hints() { const f = G.f; if (!f.zimbo) return ["Der Zauberer steht links im Wald, in der Nähe vom Anfang."];
+    if (!f.stein2) return ["Der alte Stein steht in der Mitte des Waldes, unterhalb vom Weg."];
+    if (!f.tor2) return ["Welche Farbe hat eine Erdbeere? Welche der Himmel? Die Sonne? Das Gras?", "Rot, dann Blau, dann Gelb, dann Grün. Die Pilze sind über den ganzen Wald verteilt."];
+    return ["Das Tor ist offen. Geh auf dem Weg nach rechts."]; },
+  exit() { return []; }, exitOk() { return true; },
+};
+// Welt 3: Fluss
+W[2] = {
+  name: "🌊 Welt 3: Fluss & Mühle", ground: "gras", wall: ["town", 19], sheet: "town",
+  intro: "Ein breiter Fluss! Die Brücke ist kaputt, und das Mühlrad steht still. Vielleicht kann der Müller helfen?",
+  npcs: { 1: npc(98, "Müller Max") },
+  sign: "Mühle am Fluss.  Achtung: Brücke kaputt!",
+  talk() {
+    const f = G.f;
+    if (!f.max) { f.max = 1; return [["Oh je, oh je! Mein Mühlrad steht still."], ["Die Wasserrohre an der Schleuse sind ganz verdreht. Ohne Wasser kann ich keine Bretter sägen …"], ["… und ohne Bretter kann ich die Brücke nicht reparieren!"], ["Kannst du die Rohre richtig drehen? Die Schleuse ist rechts neben der Mühle."]]; }
+    if (f.bruecke) return [["Danke, Isabel! Die Brücke hält jetzt bombenfest."]];
+    return [["Die Schleuse ist rechts neben der Mühle. Tippe sie an!"]];
+  },
+  bang() { return !G.f.max; },
+  task() { const f = G.f; if (!f.max) return "Rede mit dem Müller."; if (!f.bruecke) return "Drehe die Rohre an der Schleuse richtig."; return "Geh über die Brücke nach Osten."; },
+  hints() { const f = G.f; if (!f.max) return ["Der Müller steht links unter seiner Mühle."];
+    if (!f.bruecke) return ["Tippe die Schleuse rechts neben der Mühle an. Dann drehst du die Rohrstücke durch Antippen.", "Das Wasser kommt von links und muss rechts beim Mühlrad ankommen. Jedes Rohr muss mit dem nächsten verbunden sein."];
+    return ["Die Brücke ist fertig. Geh nach rechts."]; },
+  exit() { return []; }, exitOk() { return true; },
+};
+// Welt 4: Eishöhle
+W[3] = {
+  name: "❄️ Welt 4: Die Eishöhle", ground: "schnee", wall: ["ice", 40], sheet: "winter",
+  intro: "Brrr, ist das kalt! In der Eishöhle versperren zwei Eistore den Weg. Wie bekommt man die auf?",
+  npcs: { 1: npc(112, "Forscherin Fiona") },
+  talk() {
+    if (!G.f.fiona) { G.f.fiona = 1; return [["Brrr! Hallo, ich bin Fiona, die Höhlenforscherin."], ["Die Eistore gehen auf, wenn auf jeder Bodenplatte im Raum ein Steinblock steht."], ["Stell dich direkt neben einen Block und tippe ihn an. Dann schiebst du ihn ein Feld weiter, weg von dir."], ["Aber Vorsicht: Ziehen geht nicht! Wenn ein Block feststeckt, zieh am Hebel. Dann stehen alle Blöcke wieder am Anfang."]]; }
+    return [["Erst überlegen, dann schieben! Und wenn's schiefgeht: Hebel ziehen."]];
+  },
+  bang() { return !G.f.fiona; },
+  task() { const f = G.f; if (!f.raumA) return "Schiebe die Blöcke auf die Platten (Raum 1)."; if (!f.raumB) return "Schiebe die Blöcke auf die Platten (Raum 2)."; return "Verlasse die Eishöhle nach Osten."; },
+  hints() { const f = G.f; if (!f.fiona) return ["Rede zuerst mit Fiona links in der Höhle."];
+    if (!f.raumA) return ["Der Block oben gehört auf die Platte oben links: erst nach links schieben, dann nach oben.", "Den unteren Block erst zweimal nach rechts schieben, dann zweimal nach unten."];
+    if (!f.raumB) return ["Jeder Block gehört auf die Platte, die ihm am nächsten ist. Schiebe immer erst waagerecht, dann senkrecht.", "Den Block unten erst ganz nach rechts schieben (unter die Platte), dann nach unten."];
+    return ["Beide Tore sind offen. Geh nach rechts."]; },
+  exit() { return []; }, exitOk() { return true; },
+};
+// Welt 5: Zwergendorf
+W[4] = {
+  name: "⛏️ Welt 5: Das Zwergendorf", ground: "gras", wall: ["dun", 40], sheet: "town",
+  intro: "Hoch oben in den Bergen liegt das Dorf der Zwerge. Das Tor zur Burg wird gut bewacht …",
+  npcs: { 1: npc(111, "Zwerg Brummi"), 2: npc(87, "Zwergin Kiki"), 3: npc(86, "Opa Knut"), 4: npc(96, "Torwächter") },
+  sign: "Zwergendorf Hammerstein.  Zur Burg →",
+  talk(id) {
+    const f = G.f;
+    if (id === "1") { f.k1 = 1; return [["Grüß dich! Ich verrate dir die erste Zahl vom Geheimcode."], ["Aber nur als Rätsel: Wie viele Beine hat eine Spinne?"]]; }
+    if (id === "2") { f.k2 = 1; return [["Hallo Isabel! Die zweite Zahl vom Code ist: die Hälfte von 14."]]; }
+    if (id === "3") { f.k3 = 1; return [["Hmm? Ach ja, der Code … Die dritte Zahl:"], ["Eine Woche hat so viele Tage. Zieh 2 davon ab!"]]; }
+    if (id === "4") { if (f.code) return [["Das Tor ist offen. Die Burg ist gleich dahinter!"]]; return [["Halt! Hier kommt nur durch, wer den Geheimcode kennt."], ["Die Zwerge im Dorf kennen ihn. Gib den Code ein!"], [null, "", "keypad"]]; }
+  },
+  bang(id) { const f = G.f; if (id === "1") return !f.k1; if (id === "2") return !f.k2; if (id === "3") return !f.k3; return !f.code && f.k1 && f.k2 && f.k3; },
+  task() { const f = G.f; if (f.code) return "Geh durch das Tor nach Osten."; const n = (f.k1 ? 1 : 0) + (f.k2 ? 1 : 0) + (f.k3 ? 1 : 0); return n < 3 ? "Frag die Zwerge nach dem Geheimcode (" + n + "/3)." : "Sag dem Torwächter den Code."; },
+  hints() { const f = G.f; if (!(f.k1 && f.k2 && f.k3)) return ["Rede mit allen drei Zwergen im Dorf. Jeder kennt eine Zahl."];
+    if (!f.code) return ["Spinne: Wie viele Beine? Hälfte von 14? Eine Woche hat 7 Tage, minus 2?", "Die Zahlen sind 8, 7 und 5. Der Code ist 875."];
+    return ["Das Tor ist offen. Geh nach rechts."]; },
+  exit() { return []; }, exitOk() { return true; },
+};
+// Welt 6: Burg
+W[5] = {
+  name: "🏰 Welt 6: Die Burg", ground: "burg", wall: ["dun", 40], sheet: "dun",
+  intro: "Die Burg von Ritter Rabatz! Irgendwo hier ist Funkel eingesperrt.",
+  npcs: { 1: npc(97, "Ritter Rabatz") },
+  talk() {
+    const f = G.f;
+    if (f.frei) return [["Ich habe mich in Drachen geirrt. Danke, dass du mir das gezeigt hast, Isabel."]];
+    if (!f.rabatz) { f.rabatz = 1; return [["Halt! Wer bist du? Du willst den Drachen befreien?"], ["Drachen sind gefährlich! … Dachte ich jedenfalls."], ["Aber der Kleine weint die ganze Zeit. Vielleicht habe ich mich geirrt."], ["Der Käfig geht nur mit dem Licht des Kristalls auf. Die Lichtmaschine steht hier oben rechts."], ["Aber die Spiegel sind völlig durcheinander. Ich bekomme das nicht hin!"]]; }
+    return [["Die Lichtmaschine steht oben rechts. Das Licht muss den Kristall treffen."]];
+  },
+  bang() { return !G.f.rabatz; },
+  task() { const f = G.f; if (!f.rabatz) return "Finde den Ritter."; if (!f.frei) return "Lenke das Licht mit den Spiegeln auf den Kristall."; return "Funkel ist frei!"; },
+  hints() { const f = G.f; if (!f.rabatz) return ["Der Ritter steht in der Mitte der Burg."];
+    if (!f.frei) return ["Tippe die Lichtmaschine an. Tippe dann Spiegel an, um sie zu drehen.", "Das Licht muss am Ende oben links beim Kristall ankommen. Folge dem Strahl Spiegel für Spiegel."];
+    return ["Du hast es geschafft!"]; },
+  exit() { return []; }, exitOk() { return true; },
+};
+
+// ---------- Karte
+let map = [], houseCells = new Set(), npcPos = {};
+function cur() { return W[G.w]; }
+function loadWorld() {
+  map = DATA.maps[G.w].map(r => [...r]); houseCells = new Set(); npcPos = {};
+  for (const [hx, hy, k] of DATA.houses[G.w]) { const w = k === "mühle" ? 4 : 3; for (let y = hy; y < hy + 3; y++) for (let x = hx; x < hx + w; x++) houseCells.add(x + "," + y); }
+  if (G.w === 5) for (let y = 2; y < 5; y++) for (let x = 24; x < 27; x++) houseCells.add(x + "," + y);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const ch = map[y][x]; if (ch >= "1" && ch <= "9") { npcPos[ch] = [x, y]; } }
+  if (G.w === 3) {
+    if (!G.blocks) { G.blocks = {}; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const ch = map[y][x]; if (ch === "B" || ch === "V") (G.blocks[ch] = G.blocks[ch] || []).push([x, y]); } }
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (map[y][x] === "B" || map[y][x] === "V") map[y][x] = ".";
+  }
+  seq = [];
+}
+function blockAt(x, y) { if (!G.blocks) return null; for (const k in G.blocks) for (const b of G.blocks[k]) if (b[0] === x && b[1] === y) return [k, b]; return null; }
+function taken(x, y) { return !!G.taken[G.w + ":" + x + ":" + y]; }
+function gateOpen(ch) { const f = G.f; if (G.w === 1) return !!f.tor2; if (G.w === 3) return ch === "G" ? !!f.raumA : !!f.raumB; if (G.w === 4) return !!f.code; return false; }
+function walkable(x, y) {
+  if (x < 0 || y < 0 || x >= MW || y >= MH) return false;
+  if (houseCells.has(x + "," + y)) return false;
+  const ch = map[y][x];
+  if (ch === "X") return !!G.f.bruecke;
+  if (ch === "G" || ch === "g") return gateOpen(ch);
+  if ("#TOtobrfswhpMPQkLl~E".includes(ch)) return false;
+  if ("RUYN".includes(ch)) return false;
+  if (ch >= "1" && ch <= "9") return false;
+  if (blockAt(x, y)) return false;
+  return true;
+}
+function findPath(sx, sy, goal) { // goal(x,y) -> bool
+  const prev = new Map(), k = (x, y) => x + "," + y, q = [[sx, sy]]; prev.set(k(sx, sy), null);
+  while (q.length) { const [x, y] = q.shift(); if (goal(x, y)) { const p = []; let cur = k(x, y); while (prev.get(cur)) { p.unshift(cur.split(",").map(Number)); cur = prev.get(cur); } return p; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!prev.has(k(nx, ny)) && walkable(nx, ny)) { prev.set(k(nx, ny), k(x, y)); q.push([nx, ny]); } } }
+  return null;
+}
+
+// ---------- Spieler / Bewegung
+let P = { x: 0, y: 0, fx: 0, fy: 0, t: 1, path: [], face: 1, after: null };
+function placePlayer() { P.x = P.fx = G.x; P.y = P.fy = G.y; P.t = 1; P.path = []; P.after = null; }
+function stepDone() {
+  G.x = P.x; G.y = P.y;
+  const ch = map[P.y][P.x];
+  if (ch === "c" && !taken(P.x, P.y)) { G.taken[G.w + ":" + P.x + ":" + P.y] = 1; G.coins[G.w]++; sCoin(); toast("🪙 Goldtaler gefunden! (" + G.coins[G.w] + "/5)"); spark(P.x, P.y, "#ffd23a"); hud(); save(); }
+  if (ch === "m" && !taken(P.x, P.y)) { G.taken[G.w + ":" + P.x + ":" + P.y] = 1; G.inv.pilze = (G.inv.pilze || 0) + 1; sItem(); toast("🍄 Pilz gefunden! (" + G.inv.pilze + ")"); spark(P.x, P.y, "#ff5f6a"); hud(); save(); }
+}
+function updatePlayer(dt) {
+  if (P.t < 1) { P.t = Math.min(1, P.t + dt / .17); if (P.t >= 1) stepDone(); else return; }
+  if (P.path.length) { const [nx, ny] = P.path.shift(); if (!walkable(nx, ny)) { P.path = []; P.after = null; return; } P.fx = P.x; P.fy = P.y; if (nx !== P.x) P.face = nx > P.x ? 1 : -1; P.x = nx; P.y = ny; P.t = 0; sStep(); return; }
+  if (P.after) { const a = P.after; P.after = null; a(); save(); }
+}
+function playerPix() { const e = P.t; return [(P.fx + (P.x - P.fx) * e) * T, (P.fy + (P.y - P.fy) * e) * T, P.t < 1 ? Math.sin(e * Math.PI) * 6 : 0]; }
+
+// ---------- Dialog
+let dq = null, dqDone = null;
+function say(lines, done, who) {
+  if (!lines || !lines.length) { if (done) done(); return; }
+  dq = lines.map(l => ({ text: l[0], who: l[1] || who, extra: l[2] || null, title: l[1] && typeof l[1] === "string" ? l[1] : null })); dqDone = done || null; nextLine();
+}
+function nextLine() {
+  if (!dq || !dq.length) { $("dlg").style.display = "none"; const d = dqDone; dq = null; dqDone = null; if (d) d(); hud(); return; }
+  const l = dq.shift();
+  if (l.extra === "item") { sItem(); toast(l.who); hud(); nextLine(); return; }
+  if (l.extra === "keypad") { $("dlg").style.display = "none"; dq = null; openPuzzle("keypad", () => { G.f.code = 1; sGood(); say([["Richtig! Das Tor ist offen. Die Burg ist ganz nah!"]], null, curNpcSpeaker); hud(); save(); }); return; }
+  const who = l.who || ISA; $("dname").textContent = who[2]; $("dtext").textContent = l.text;
+  iconTo($("av"), who[0], who[1]); $("dlg").style.display = "flex"; sTalk();
+}
+let curNpcSpeaker = ISA;
+$("dnext").onclick = e => { e.stopPropagation(); audio(); nextLine(); };
+
+// ---------- Rätsel
+let PZ = null;
+function openPuzzle(kind, solved) {
+  PZ = { kind, solved, t: 0, win: 0 };
+  if (kind === "pipes") initPipes(); if (kind === "mirror") initMirror(); if (kind === "keypad") PZ.code = "";
+  $("pz-close").style.display = "flex";
+}
+function closePuzzle() { PZ = null; $("pz-close").style.display = "none"; }
+$("pz-close").onclick = e => { e.stopPropagation(); closePuzzle(); };
+// Rohre: 5x3, Wasser von links (Zeile 1) nach rechts (Zeile 1)
+const N = 1, E = 2, S = 4, Wd = 8;
+function rot(m, r) { for (let i = 0; i < r; i++) m = ((m << 1) | (m >> 3)) & 15; return m; }
+function initPipes() {
+  const sol = { "0,1": Wd | N, "0,0": S | E, "1,0": Wd | E, "2,0": Wd | S, "2,1": N | S, "2,2": N | E, "3,2": Wd | N, "3,1": S | E, "4,1": Wd | E };
+  PZ.g = [];
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) {
+    const m = sol[x + "," + y]; let base, r;
+    if (m) { base = (m === (N | S) || m === (E | Wd)) ? (N | S) : (N | E); } else base = Math.random() < .5 ? (N | S) : (N | E);
+    r = Math.floor(Math.random() * 4); PZ.g.push({ x, y, base, r });
+  }
+  if (pipeFlow().done) PZ.g[0].r = (PZ.g[0].r + 1) % 4;
+}
+function pipeAt(x, y) { return PZ.g.find(p => p.x === x && p.y === y); }
+function pipeFlow() {
+  const wet = new Set(); let done = false; const q = [];
+  const s = pipeAt(0, 1); if (rot(s.base, s.r) & Wd) { q.push(s); wet.add(s); }
+  while (q.length) { const p = q.shift(), m = rot(p.base, p.r);
+    if (p.x === 4 && p.y === 1 && (m & E)) done = true;
+    for (const [d, dx, dy, o] of [[N, 0, -1, S], [E, 1, 0, Wd], [S, 0, 1, N], [Wd, -1, 0, E]]) { if (!(m & d)) continue; const n = pipeAt(p.x + dx, p.y + dy); if (n && !wet.has(n) && (rot(n.base, n.r) & o)) { wet.add(n); q.push(n); } } }
+  return { wet, done };
+}
+// Spiegel: 6x4, Licht von links in Zeile 1, Ziel = Kristall (0,0)
+function initMirror() {
+  PZ.m = {}; for (const k of ["1,1", "1,2", "4,2", "4,0", "3,1", "5,2", "2,3", "3,3", "5,0"]) PZ.m[k] = Math.random() < .5 ? "/" : "\\";
+  PZ.stone = { "0,3": 1, "5,3": 1 };
+  if (beam().hit) PZ.m["1,1"] = PZ.m["1,1"] === "/" ? "\\" : "/";
+}
+function beam() {
+  let x = -1, y = 1, dx = 1, dy = 0; const pts = [[x, y]]; let hit = false;
+  for (let i = 0; i < 40; i++) { x += dx; y += dy;
+    if (x < 0 || y < 0 || x > 5 || y > 3) { pts.push([x, y]); break; }
+    if (x === 0 && y === 0) { pts.push([x, y]); hit = true; break; }
+    if (PZ.stone[x + "," + y]) { pts.push([x, y]); break; }
+    const m = PZ.m[x + "," + y];
+    if (m === "/") { pts.push([x, y]); [dx, dy] = [-dy, -dx]; } else if (m === "\\") { pts.push([x, y]); [dx, dy] = [dy, dx]; }
+  }
+  if (!hit && pts.length && pts[pts.length - 1][0] !== x) pts.push([x, y]);
+  return { pts, hit };
+}
+const PB = { x: 110, y: 40, w: 580, h: 290 };
+function drawPuzzle(dt) {
+  PZ.t += dt; c.fillStyle = "rgba(20,14,26,.72)"; c.fillRect(0, 0, 800, 370);
+  c.fillStyle = "#fff8ec"; c.strokeStyle = "#3b2a2a"; c.lineWidth = 4; c.beginPath(); c.roundRect(PB.x, PB.y, PB.w, PB.h, 18); c.fill(); c.stroke();
+  c.fillStyle = "#3b2a2a"; c.textAlign = "center"; c.font = "bold 18px Trebuchet MS";
+  if (PZ.kind === "pipes") {
+    c.fillText(PZ.win ? "Das Wasser fließt! 🎉" : "Tippe die Rohre an, um sie zu drehen", 400, 72);
+    const { wet, done } = pipeFlow(), S0 = 62, ox = 400 - 2.5 * S0, oy = 100;
+    c.fillStyle = "#4aa3e8"; c.fillRect(ox - 40, oy + S0 + S0 / 2 - 8, 40, 16);
+    // Mühlrad
+    const wx = ox + 5 * S0 + 46, wy = oy + 1.5 * S0; c.save(); c.translate(wx, wy); c.rotate(done ? PZ.t * 3 : 0); c.strokeStyle = "#8a5530"; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 34, 0, 7); c.stroke(); for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.fillStyle = "#b57a45"; c.fillRect(-4, 18, 8, 22); } c.restore();
+    for (const p of PZ.g) { const x = ox + p.x * S0, y = oy + p.y * S0, m = rot(p.base, p.r);
+      c.fillStyle = "#e8d5b5"; c.beginPath(); c.roundRect(x + 2, y + 2, S0 - 4, S0 - 4, 10); c.fill();
+      const col = wet.has(p) ? "#4aa3e8" : "#9a8c80"; c.lineCap = "round";
+      for (const [d, ex, ey] of [[N, .5, 0], [E, 1, .5], [S, .5, 1], [Wd, 0, .5]]) if (m & d) { c.strokeStyle = "#5a4a40"; c.lineWidth = 18; c.beginPath(); c.moveTo(x + S0 / 2, y + S0 / 2); c.lineTo(x + ex * S0, y + ey * S0); c.stroke(); c.strokeStyle = col; c.lineWidth = 11; c.beginPath(); c.moveTo(x + S0 / 2, y + S0 / 2); c.lineTo(x + ex * S0, y + ey * S0); c.stroke(); } }
+    if (done && !PZ.win) { PZ.win = 1; sGood(); setTimeout(() => { const s = PZ.solved; closePuzzle(); s(); }, 1400); }
+  } else if (PZ.kind === "mirror") {
+    c.fillText(PZ.win ? "Der Kristall leuchtet! ✨" : "Tippe die Spiegel an, um sie zu drehen", 400, 72);
+    const S0 = 50, ox = 400 - 3 * S0, oy = 92;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { c.fillStyle = (x + y) % 2 ? "#d8cdbf" : "#cfc2b2"; c.fillRect(ox + x * S0, oy + y * S0, S0, S0); }
+    c.fillStyle = "#3b2a2a"; c.fillRect(ox - 34, oy + S0 + 12, 30, 26); c.fillStyle = "#ffe066"; c.beginPath(); c.arc(ox - 6, oy + 1.5 * S0, 7, 0, 7); c.fill();
+    for (const k in PZ.stone) { const [x, y] = k.split(",").map(Number); c.fillStyle = "#7a6a64"; c.beginPath(); c.roundRect(ox + x * S0 + 6, oy + y * S0 + 6, S0 - 12, S0 - 12, 8); c.fill(); }
+    const b = beam(); c.strokeStyle = "rgba(255,230,90,.9)"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath();
+    b.pts.forEach(([x, y], i) => { const X = ox + x * S0 + S0 / 2, Y = oy + y * S0 + S0 / 2; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke();
+    // Kristall
+    const kx = ox + S0 / 2, ky = oy + S0 / 2; c.fillStyle = b.hit ? "#ff7ad0" : "#c9a8ff"; c.beginPath(); c.moveTo(kx, ky - 18); c.lineTo(kx + 12, ky); c.lineTo(kx, ky + 18); c.lineTo(kx - 12, ky); c.closePath(); c.fill(); if (b.hit) { c.fillStyle = "rgba(255,255,255," + (.4 + .4 * Math.sin(PZ.t * 10)) + ")"; c.beginPath(); c.arc(kx, ky, 22, 0, 7); c.fill(); }
+    for (const k in PZ.m) { const [x, y] = k.split(",").map(Number), X = ox + x * S0, Y = oy + y * S0; c.strokeStyle = "#5a6a8a"; c.lineWidth = 7; c.beginPath(); if (PZ.m[k] === "/") { c.moveTo(X + 8, Y + S0 - 8); c.lineTo(X + S0 - 8, Y + 8); } else { c.moveTo(X + 8, Y + 8); c.lineTo(X + S0 - 8, Y + S0 - 8); } c.stroke(); c.strokeStyle = "#cfe8ff"; c.lineWidth = 3; c.stroke(); }
+    if (b.hit && !PZ.win) { PZ.win = 1; sGood(); setTimeout(() => { const s = PZ.solved; closePuzzle(); s(); }, 1500); }
+  } else if (PZ.kind === "keypad") {
+    c.fillText("Geheimcode eingeben", 400, 72);
+    c.fillStyle = "#3b2a2a"; c.beginPath(); c.roundRect(330, 84, 140, 44, 10); c.fill(); c.fillStyle = PZ.bad > 0 ? "#ff6b6b" : "#9fffb0"; c.font = "bold 30px monospace"; c.fillText((PZ.code + "___").slice(0, 3).split("").join(" "), 400, 117);
+    if (PZ.bad > 0) PZ.bad -= dt;
+    keypadKeys().forEach(k => { c.fillStyle = k.v === "ok" ? "#3fc77a" : k.v === "del" ? "#ffb04a" : "#e8d5b5"; c.beginPath(); c.roundRect(k.x, k.y, k.w, k.h, 10); c.fill(); c.strokeStyle = "#3b2a2a"; c.lineWidth = 2; c.stroke(); c.fillStyle = "#3b2a2a"; c.font = "bold 20px Trebuchet MS"; c.fillText(k.v === "ok" ? "OK" : k.v === "del" ? "⌫" : k.v, k.x + k.w / 2, k.y + k.h / 2 + 7); });
+  }
+}
+function keypadKeys() { const ks = [], vals = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"]; vals.forEach((v, i) => ks.push({ v, x: 316 + (i % 3) * 58, y: 140 + Math.floor(i / 3) * 44, w: 52, h: 38 })); return ks; }
+function puzzleTap(x, y) {
+  if (PZ.win) return;
+  if (PZ.kind === "pipes") { const S0 = 62, ox = 400 - 2.5 * S0, oy = 100, gx = Math.floor((x - ox) / S0), gy = Math.floor((y - oy) / S0); const p = PZ.g.find(q => q.x === gx && q.y === gy); if (p) { p.r = (p.r + 1) % 4; tone(400, .05, "triangle", .08); } }
+  if (PZ.kind === "mirror") { const S0 = 50, ox = 400 - 3 * S0, oy = 92, gx = Math.floor((x - ox) / S0), gy = Math.floor((y - oy) / S0), k = gx + "," + gy; if (PZ.m[k]) { PZ.m[k] = PZ.m[k] === "/" ? "\\" : "/"; tone(700, .05, "triangle", .08); } }
+  if (PZ.kind === "keypad") { const k = keypadKeys().find(k => x > k.x && x < k.x + k.w && y > k.y && y < k.y + k.h); if (!k) return; tone(500, .04, "square", .05);
+    if (k.v === "del") PZ.code = PZ.code.slice(0, -1); else if (k.v === "ok") { if (PZ.code === "875") { PZ.win = 1; const s = PZ.solved; setTimeout(() => { closePuzzle(); s(); }, 300); } else { PZ.bad = .8; PZ.code = ""; sBad(); toast("Falsch! Frag die drei Zwerge."); } } else if (PZ.code.length < 3) PZ.code += k.v; }
+}
+
+// ---------- Interaktion
+let seq = [];
+const GLOW = { R: "#ff4d6d", U: "#3fa0ff", Y: "#ffd23a", N: "#4fd060" };
+function interact(x, y) {
+  const w = cur(), ch = map[y][x];
+  if (ch >= "1" && ch <= "9") { const n = w.npcs[ch]; curNpcSpeaker = ["dun", n.spr, n.name]; const ls = w.talk(ch); if (P.x !== x) P.face = x > P.x ? 1 : -1; say(ls, () => { hud(); save(); }, curNpcSpeaker); return; }
+  if (ch === "s") { if (G.w === 1) G.f.stein2 = 1; say([["„" + w.sign + "“", ["town", 83, G.w === 1 ? "Alter Stein" : "Schild"]]]); return; }
+  if (ch === "E") { if (w.exitOk()) say(w.exit(), nextWorld); else say(w.exit()); return; }
+  if (ch === "G" || ch === "g") { say([[G.w === 3 ? "Ein dickes Eistor. Es ist fest verschlossen." : G.w === 1 ? "Ein magisches Tor. Es schimmert und lässt dich nicht durch." : "Das Tor ist verschlossen.", ISA]]); return; }
+  if ("RUYN".includes(ch)) { glowTap(ch, x, y); return; }
+  if (ch === "M") { if (G.f.bruecke) { say([["Das Wasser fließt. Das Mühlrad dreht sich fröhlich.", ISA]]); return; } if (!G.f.max) { say([["Eine Schleuse mit ganz verdrehten Rohren. Wem gehört die wohl?", ISA]]); return; }
+    openPuzzle("pipes", () => { G.f.bruecke = 1; say([["Das Wasser fließt! Das Mühlrad dreht sich!", ISA], ["Hurra! Ich säge schnell ein paar Bretter … und schon ist die Brücke repariert!", ["dun", 98, "Müller Max"]]], () => { hud(); save(); }); }); return; }
+  if (ch === "L" || ch === "l") { resetRoom(ch === "L" ? "B" : "V"); return; }
+  if (ch === "P") { if (G.f.frei) return; if (!G.f.rabatz) { say([["Eine seltsame Maschine mit Spiegeln. Was die wohl macht?", ISA]]); return; } openPuzzle("mirror", finale); return; }
+  if (G.w === 5 && houseCells.has(x + "," + y) && x >= 24 && y <= 4) { say(G.f.frei ? [["Ich bin frei! Danke, Isabel!", ["drache", 0, "Funkel"]]] : [["Hilfe! Bitte hol mich hier raus!", ["drache", 0, "Funkel"]]]); return; }
+  if (ch === "w") { say([["Ein tiefer Brunnen. Unten plätschert es.", ISA]]); return; }
+  if (ch === "h") { say([["Ein Bienenstock. Bssss! Lieber nicht anfassen.", ISA]]); return; }
+  const b = blockAt(x, y); if (b) { pushBlock(b, x, y); return; }
+}
+function glowTap(ch, x, y) {
+  if (G.f.tor2) { say([["Der Pilz leuchtet friedlich.", ISA]]); return; }
+  const order = ["R", "U", "Y", "N"];
+  if (order[seq.length] === ch) { seq.push(ch); tone(500 + seq.length * 120, .2, "triangle", .1); spark(x, y, GLOW[ch]);
+    if (seq.length === 4) { G.f.tor2 = 1; sGood(); setTimeout(() => say([["Alle vier Pilze leuchten! Da hinten öffnet sich das magische Tor!", ISA]], () => { hud(); save(); }), 400); } }
+  else { seq = []; sBad(); toast("Pfff … alle Lichter sind aus. Nochmal von vorn!"); }
+}
+function pushBlock(b, x, y) {
+  const [k, pos] = b, dx = x - P.x, dy = y - P.y;
+  if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+  if ((k === "B" && G.f.raumA) || (k === "V" && G.f.raumB)) { toast("Dieser Block steht schon richtig."); return; }
+  const nx = x + dx, ny = y + dy, ch = map[ny] && map[ny][nx];
+  if (!walkable(nx, ny) || ch === "c") { sBad(); toast("Da geht es nicht weiter!"); return; }
+  pos[0] = nx; pos[1] = ny; sPush();
+  P.path = [[x, y]];
+  checkPlates();
+}
+function checkPlates() {
+  const covered = pl => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (map[y][x] === pl && !blockAt(x, y)) return false; return true; };
+  if (!G.f.raumA && covered("_")) { G.f.raumA = 1; sGood(); setTimeout(() => say([["Knirsch! Das erste Eistor geht auf!", ISA]], hud), 300); }
+  if (!G.f.raumB && covered("^")) { G.f.raumB = 1; sGood(); setTimeout(() => say([["Krach! Das zweite Eistor ist offen!", ISA]], hud), 300); }
+  save();
+}
+function resetRoom(k) {
+  if ((k === "B" && G.f.raumA) || (k === "V" && G.f.raumB)) { say([["Dieser Raum ist schon geschafft.", ISA]]); return; }
+  const orig = []; DATA.maps[G.w].forEach((r, y) => [...r].forEach((ch, x) => { if (ch === k) orig.push([x, y]); }));
+  if (orig.some(([x, y]) => x === P.x && y === P.y)) { toast("Geh erst ein Stück zur Seite."); return; }
+  G.blocks[k] = orig; tone(300, .3, "triangle", .1, 300); toast("Klack! Die Blöcke stehen wieder am Anfang."); save();
+}
+function finale() {
+  G.f.frei = 1; sGood(); save(); hud();
+  say([["Der Kristall leuchtet hell … und der Käfig springt auf!", ISA], ["Ich bin frei! Danke, danke, Isabel!", ["drache", 0, "Funkel"]], ["Es tut mir leid, kleiner Drache. Ich hatte Angst vor dir. Wollen wir Freunde sein?", ["dun", 97, "Ritter Rabatz"]], ["Na klar! Und jetzt fliege ich dich nach Hause, Isabel. Halt dich gut fest!", ["drache", 0, "Funkel"]]], () => { ending = 0.001; $("e-coins").textContent = "🪙 Goldtaler gefunden: " + G.coins.reduce((a, b) => a + b, 0) + " von 30"; setTimeout(() => { $("o-end").style.display = "flex"; }, 2500); save(); });
+}
+function nextWorld() {
+  if (G.w >= 5) return;
+  G.w++; G.x = DATA.starts[G.w][0]; G.y = DATA.starts[G.w][1]; G.blocks = G.w === 3 ? null : G.blocks;
+  loadWorld(); placePlayer(); save(); showWorldCard();
+}
+function showWorldCard() { const w = cur(); $("w-num").textContent = "Welt " + (G.w + 1) + " von 6"; $("w-title").textContent = w.name.replace(/^\S+\s/, "").replace(/^Welt \d: /, ""); $("w-text").innerHTML = w.intro; $("o-world").style.display = "flex"; state = "card"; hud(); }
+$("w-go").onclick = () => { audio(); $("o-world").style.display = "none"; state = "play"; };
+
+// ---------- Effekte
+let fx = [], toastT = 0, ending = 0;
+function spark(x, y, col) { for (let i = 0; i < 12; i++) { const a = Math.random() * 7, v = 30 + Math.random() * 60; fx.push({ x: x * T + T / 2, y: y * T + T / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: .8, col }); } }
+function toast(t) { $("toastt").textContent = t; $("toast").style.opacity = 1; toastT = 2.2; }
+
+// ---------- Zeichnen
+let camX = 0, camY = 0, time = 0;
+function hash(x, y) { return ((x * 73856093) ^ (y * 19349663)) >>> 0; }
+function drawGround(x, y, X, Y) {
+  const w = cur(), ch = map[y][x], h = hash(x, y) % 100, gs = w.ground === "schnee" ? "winter" : "town";
+  if (w.ground === "burg") { tile("dun", h < 15 ? 49 : h < 30 ? 50 : 48, X, Y); }
+  else if (w.ground === "schnee") c.drawImage(SNOW, X, Y, T, T);
+  else tile("town", h < 10 ? 2 : h < 28 ? 1 : 0, X, Y);
+  if (ch === "=") {
+    if (w.ground === "burg") { c.fillStyle = "#b8324a"; c.fillRect(X, Y + 6, T, T - 12); c.fillStyle = "#e0b040"; c.fillRect(X, Y + 8, T, 3); c.fillRect(X, Y + T - 11, T, 3); return; }
+    const d = (a, b) => map[b] && (map[b][a] === "=" || map[b][a] === "E" || map[b][a] === "X" || map[b][a] === ":" || map[b][a] === "G" || map[b][a] === "g");
+    const n = d(x, y - 1), s = d(x, y + 1), wv = d(x - 1, y), e = d(x + 1, y);
+    let i = 25; if (!n && !wv) i = 12; else if (!n && !e) i = 14; else if (!n) i = 13; else if (!s && !wv) i = 36; else if (!s && !e) i = 38; else if (!s) i = 37; else if (!wv) i = 24; else if (!e) i = 26;
+    if (!wv && !e) i = 25; tile(w.ground === "schnee" ? "winter" : "town", i, X, Y);
+  }
+  if (ch === ":") tile(gs, 43, X, Y);
+  if (ch === "~" || (ch === "X" && !G.f.bruecke)) c.drawImage(WATER[Math.floor(time * 2 + (x + y) * .5) % 2], X, Y, T, T);
+  if (ch === "X" && G.f.bruecke) c.drawImage(BRIDGE, X, Y, T, T);
+  if (ch === "_" || ch === "^") tile("dun", 56, X, Y);
+}
+function drawObj(x, y, X, Y, list) {
+  const w = cur(), ch = map[y][x], sh = w.sheet === "dun" ? "town" : w.sheet, key = (y + 1) * T;
+  const add = (fn, k = key) => list.push([k, fn]);
+  if (ch === "#") { if (w.wall[0] === "town") { const i = G.w === 1 && hash(x, y) % 3 === 0 ? 22 : 19; add(() => tile("town", i, X, Y)); } else add(() => tile(w.wall[0], w.wall[1], X, Y)); }
+  else if (ch === "T" || ch === "O") { const a = ch === "T" ? [4, 16] : [3, 15]; add(() => { tile(sh, a[1], X, Y); tile(sh, a[0], X, Y - T); }); }
+  else if (ch === "t") add(() => tile(sh, 28, X, Y)); else if (ch === "o") add(() => tile(sh, 27, X, Y)); else if (ch === "b") add(() => tile(sh, 5, X, Y));
+  else if (ch === "r") add(() => tile(G.w === 3 ? "ice" : "dun", 14, X, Y));
+  else if (ch === "f") add(() => tile(sh, 81, X, Y)); else if (ch === "s") add(() => tile(sh, 83, X, Y)); else if (ch === "w") add(() => tile(sh, 104, X, Y));
+  else if (ch === "h") add(() => tile(sh, 94, X, Y)); else if (ch === "p") add(() => tile(sh, 107, X, Y));
+  else if (ch === "k") add(() => { tile("dun", 6, X, Y); });
+  else if (ch === "m" && !taken(x, y)) add(() => { tile("town", 29, X, Y); });
+  else if (ch === "c" && !taken(x, y)) add(() => { const b = Math.sin(time * 4 + x) * 3; c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(X + T / 2, Y + T - 8, 10, 3, 0, 0, 7); c.fill(); tile("town", 93, X + 10, Y + 6 + b, 28); if (Math.sin(time * 3 + y) > .8) sparkle(X + 34, Y + 12, 4); });
+  else if (ch === "G" || ch === "g") { if (!gateOpen(ch)) add(() => tile(G.w === 3 ? "ice" : "dun", 77, X, Y)); }
+  else if (ch === "E") add(() => { if (G.w === 0) tile("dun", 40, X, Y); if (G.w === 0 && G.f.leiter) tile("dun", 63, X, Y); if (cur().exitOk() && (map[y - 1] && map[y - 1][x] !== "E")) { c.fillStyle = "rgba(255,255,255," + (.6 + .3 * Math.sin(time * 4)) + ")"; c.font = "bold 22px Arial"; c.textAlign = "center"; c.fillText("➜", X + T / 2, Y + T - 2); } });
+  else if ("RUYN".includes(ch)) add(() => { const lit = G.f.tor2 || seq.includes(ch); c.fillStyle = GLOW[ch]; c.globalAlpha = lit ? .55 + .25 * Math.sin(time * 6) : .22 + .1 * Math.sin(time * 2 + x); c.beginPath(); c.arc(X + T / 2, Y + T / 2 + 4, lit ? 24 : 18, 0, 7); c.fill(); c.globalAlpha = 1; tile("town", 29, X, Y); });
+  else if (ch === "M") add(() => { tile("town", 131, X, Y); });
+  else if (ch === "L" || ch === "l") add(() => { const on = (ch === "L" ? G.f.raumA : G.f.raumB); c.fillStyle = "#6a6a7a"; c.fillRect(X + 12, Y + 32, 24, 10); c.save(); c.translate(X + 24, Y + 34); c.rotate(on ? .6 : -.6); c.fillStyle = "#8a5530"; c.fillRect(-3, -24, 6, 24); c.fillStyle = "#ff5f6a"; c.beginPath(); c.arc(0, -26, 6, 0, 7); c.fill(); c.restore(); });
+  else if (ch === "P") add(() => { tile("dun", 31, X, Y); c.fillStyle = "#c9a8ff"; c.globalAlpha = .5 + .3 * Math.sin(time * 3); c.beginPath(); c.arc(X + T / 2, Y + 12, 6, 0, 7); c.fill(); c.globalAlpha = 1; });
+  const b = blockAt(x, y); if (b) add(() => { tile(G.w === 3 ? "ice" : "dun", 54, X, Y); const on = map[y][x] === "_" || map[y][x] === "^"; if (on) { c.fillStyle = "rgba(120,255,160,.35)"; c.fillRect(X + 4, Y + 4, T - 8, T - 8); } }, key + .1);
+  if (ch >= "1" && ch <= "9") { const n = w.npcs[ch]; add(() => { const bob = Math.abs(Math.sin(time * 2 + x)) * 1.5; c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(X + T / 2, Y + T - 4, 15, 5, 0, 0, 7); c.fill(); tile("dun", n.spr, X, Y - bob); if (w.bang(ch)) { const by = Y - 26 + Math.sin(time * 5) * 3; c.fillStyle = "#ffd23a"; c.strokeStyle = "#3b2a2a"; c.lineWidth = 3; c.beginPath(); c.roundRect(X + 14, by, 20, 24, 6); c.fill(); c.stroke(); c.fillStyle = "#3b2a2a"; c.font = "bold 18px Arial"; c.textAlign = "center"; c.fillText("!", X + 24, by + 19); } }, key + .3); }
+}
+function sparkle(x, y, s) { c.fillStyle = "#fff"; c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * .3, y - s * .3); c.lineTo(x + s, y); c.lineTo(x + s * .3, y + s * .3); c.lineTo(x, y + s); c.lineTo(x - s * .3, y + s * .3); c.lineTo(x - s, y); c.lineTo(x - s * .3, y - s * .3); c.fill(); }
+function drawHouse(hx, hy, k, list) {
+  const X = hx * T, Y = hy * T;
+  list.push([(hy + 3) * T, () => {
+    const rows = k === "grau" ? [[48, 49, 50], [60, 61, 62], [88, 89, 88]] : k === "mühle" ? [[52, 53, 53, 54], [64, 65, 65, 66], [84, 87, 84, 84]] : [[52, 53, 54], [64, 65, 66], [84, 85, 84]];
+    rows.forEach((r, j) => r.forEach((i, n) => tile("town", i, X + n * T, Y + j * T - 10)));
+    if (k === "mühle") { const wx = X + 4 * T + 10, wy = Y + 1.8 * T; c.save(); c.translate(wx, wy); c.rotate(G.f.bruecke ? time * 1.5 : 0); c.strokeStyle = "#5a3a20"; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 36, 0, 7); c.stroke(); for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.fillStyle = "#b57a45"; c.fillRect(-5, 14, 10, 26); c.strokeStyle = "#5a3a20"; c.lineWidth = 2; c.strokeRect(-5, 14, 10, 26); } c.fillStyle = "#5a3a20"; c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fill(); c.restore(); }
+  }]);
+}
+function drawCage(list) {
+  const X = 24 * T, Y = 2 * T;
+  list.push([5 * T, () => {
+    if (G.f.frei) { const fy = ending ? -ending * 60 : 0; c.drawImage(DRAGON, X + T - 8, Y + T - 24 + fy + Math.sin(time * 4) * 4, T + 16, T + 16); return; }
+    c.drawImage(DRAGON, X + T, Y + T - 6 + Math.sin(time * 3) * 2, T, T);
+    const ids = [[69, 70, 71], [81, -1, 83], [93, 94, 95]]; ids.forEach((r, j) => r.forEach((i, n) => { if (i >= 0) tile("dun", i, X + n * T, Y + j * T); }));
+    c.strokeStyle = "#5a5a6a"; c.lineWidth = 4; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(X + T + i * 12, Y + T); c.lineTo(X + T + i * 12, Y + 2 * T); c.stroke(); }
+  }]);
+}
+let butter = Array.from({ length: 5 }, (_, i) => ({ x: Math.random() * MW * T, y: Math.random() * MH * T, a: Math.random() * 7, col: ["#ff8fc8", "#ffe066", "#9fd8ff", "#fff", "#c9a8ff"][i] }));
+function draw(dt) {
+  const [ppx, ppy, hop] = playerPix();
+  camX = Math.max(0, Math.min(MW * T - 800, ppx + T / 2 - 400)); camY = Math.max(0, Math.min(MH * T - 370, ppy + T / 2 - 185));
+  c.fillStyle = "#1b1420"; c.fillRect(0, 0, 800, 370);
+  c.save(); c.translate(-Math.round(camX), -Math.round(camY));
+  const x0 = Math.max(0, Math.floor(camX / T) - 1), x1 = Math.min(MW - 1, Math.ceil((camX + 800) / T) + 1), y0 = Math.max(0, Math.floor(camY / T) - 1), y1 = Math.min(MH - 1, Math.ceil((camY + 370) / T) + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawGround(x, y, x * T, y * T);
+  const list = [];
+  for (let y = y0; y <= Math.min(MH - 1, y1 + 1); y++) for (let x = x0; x <= x1; x++) drawObj(x, y, x * T, y * T, list);
+  for (const [hx, hy, k] of DATA.houses[G.w]) drawHouse(hx, hy, k, list);
+  if (G.w === 5) drawCage(list);
+  if (!(ending && G.f.frei)) list.push([ppy + T + .2, () => { c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(ppx + T / 2, ppy + T - 4, 15 - hop, 5, 0, 0, 7); c.fill(); c.save(); c.translate(ppx + T / 2, 0); c.scale(P.face, 1); tile("dun", 99, -T / 2, ppy - hop); c.restore(); }]);
+  list.sort((a, b) => a[0] - b[0]); for (const [, fn] of list) fn();
+  for (const q of fx) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 120 * dt; c.globalAlpha = Math.max(0, q.t); c.fillStyle = q.col; c.fillRect(q.x - 2, q.y - 2, 4, 4); } c.globalAlpha = 1; fx = fx.filter(q => q.t > 0);
+  if (G.w !== 3 && G.w !== 5) for (const b of butter) { b.a += dt; b.x += Math.cos(b.a * .7) * 30 * dt; b.y += Math.sin(b.a * 1.3) * 20 * dt; const f = Math.abs(Math.sin(time * 12 + b.a)); c.fillStyle = b.col; c.fillRect(b.x - 5 * f, b.y - 3, 4 * f, 6); c.fillRect(b.x + 1, b.y - 3, 4 * f, 6); c.fillStyle = "#3b2a2a"; c.fillRect(b.x - 1, b.y - 3, 2, 6); }
+  c.restore();
+  if (G.w === 3) { c.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 40; i++) { const x = (i * 97 + time * 20 * (1 + i % 3)) % 800, y = (i * 53 + time * 30 * (1 + i % 2)) % 370; c.fillRect(x, y, 2, 2); } }
+  const g = c.createRadialGradient(400, 185, 150, 400, 185, 520); g.addColorStop(0, "rgba(255,240,200,0)"); g.addColorStop(1, G.w === 3 ? "rgba(30,60,120,.35)" : G.w === 5 ? "rgba(30,15,40,.45)" : "rgba(40,20,60,.3)"); c.fillStyle = g; c.fillRect(0, 0, 800, 370);
+  if (ending) drawEnding(dt);
+  if (PZ) drawPuzzle(dt);
+}
+function drawEnding(dt) {
+  ending += dt; const k = Math.min(1, ending / 2);
+  c.fillStyle = "rgba(255,190,220," + k * .9 + ")"; c.fillRect(0, 0, 800, 370);
+  if (k > .3) { const a = (k - .3) / .7, x = -100 + ((ending * 120) % 1000), y = 110 + Math.sin(ending * 2) * 20;
+    c.globalAlpha = a; c.fillStyle = "#fff"; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc((i * 170 + ending * 30) % 900 - 50, 60 + (i % 3) * 50, 30, 0, 7); c.arc((i * 170 + ending * 30) % 900 - 20, 50 + (i % 3) * 50, 24, 0, 7); c.fill(); }
+    c.drawImage(DRAGON, x, y, 128, 128); tile("dun", 99, x + 40, y - 6, 48); c.globalAlpha = 1; }
+}
+
+// ---------- Oberfläche
+function hud() {
+  if (!G) return; const w = cur();
+  $("wname").textContent = w.name; $("coins").textContent = G.coins[G.w] + "/5";
+  $("dots").innerHTML = [0, 1, 2, 3, 4, 5].map(i => i < G.w ? "<b style='color:#3fa04a'>●</b>" : i === G.w ? "<b style='color:#e04a6a'>●</b>" : "○").join("");
+  $("task").textContent = w.task();
+  const inv = $("inv"); inv.innerHTML = "";
+  const items = [];
+  if (G.inv.pilze) items.push(["town", 29, G.inv.pilze]);
+  if (G.inv.leiter && G.w === 0) items.push(["dun", 63, 0]);
+  if (G.w >= 1) items.push(["town", 117, 0]);
+  if (!items.length) inv.innerHTML = "<div style='font-size:11px;color:#8a6a5a;padding-top:8px'>noch leer</div>";
+  for (const [s, i, n] of items) { const d = document.createElement("div"); d.className = "slot"; const k = document.createElement("canvas"); iconTo(k, s, i); d.append(k); if (n) { const m = document.createElement("small"); m.textContent = n; d.append(m); } inv.append(d); }
+}
+let hintIdx = {};
+$("owl").onclick = e => { e.stopPropagation(); audio(); if (state !== "play" || PZ) return; const hs = cur().hints(), key = G.w + hs[0]; const i = hintIdx[key] || 0; hintIdx[key] = (i + 1) % hs.length; say([[hs[i], ["town", 94, "Eule Olli"]]]); iconTo($("av"), "town", 94); $("av").getContext("2d"); drawOwl(); };
+function drawOwl() { const k = $("av"); k.width = k.height = 64; const g = k.getContext("2d"); g.fillStyle = "#c8955f"; g.beginPath(); g.ellipse(32, 36, 22, 24, 0, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(23, 30, 9, 0, 7); g.arc(41, 30, 9, 0, 7); g.fill(); g.fillStyle = "#3b2a2a"; g.beginPath(); g.arc(23, 30, 4, 0, 7); g.arc(41, 30, 4, 0, 7); g.fill(); g.fillStyle = "#ffb03a"; g.beginPath(); g.moveTo(28, 38); g.lineTo(36, 38); g.lineTo(32, 45); g.fill(); g.fillStyle = "#a0703f"; g.beginPath(); g.moveTo(12, 16); g.lineTo(22, 20); g.lineTo(14, 26); g.fill(); g.beginPath(); g.moveTo(52, 16); g.lineTo(42, 20); g.lineTo(50, 26); g.fill(); }
+let state = "title";
+function pause() { if (state !== "play") return; state = "pause"; $("o-pause").style.display = "flex"; save(); }
+$("pause").onclick = e => { e.stopPropagation(); audio(); pause(); };
+$("p-go").onclick = () => { $("o-pause").style.display = "none"; state = "play"; };
+function home() { if (G) save(); location.href = "index.html"; }
+$("p-home").onclick = home; $("t-home").onclick = home; $("e-home").onclick = home;
+function startGame(g) { G = g; loadWorld(); placePlayer(); $("o-title").style.display = "none"; $("o-ask").style.display = "none"; $("o-end").style.display = "none"; ending = 0; hud(); if (!G.seenIntro[G.w]) { G.seenIntro[G.w] = 1; showWorldCard(); } else state = "play"; save(); }
+$("t-cont").onclick = () => { audio(); const s = loadSave(); if (s) startGame(s); };
+$("t-new").onclick = () => { audio(); if (loadSave()) $("o-ask").style.display = "flex"; else startGame(freshState()); };
+$("a-yes").onclick = () => { audio(); startGame(freshState()); };
+$("a-no").onclick = () => { $("o-ask").style.display = "none"; };
+$("e-new").onclick = () => { audio(); startGame(freshState()); };
+function toStage(e) { const r = $("stage").getBoundingClientRect(), k = r.width / 800; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+$("c").addEventListener("pointerdown", e => {
+  audio(); if (state !== "play" || ending) return; const [sx, sy] = toStage(e);
+  if (PZ) { puzzleTap(sx, sy); return; }
+  if (dq) { nextLine(); return; }
+  const x = Math.floor((sx + camX) / T), y = Math.floor((sy + camY) / T); if (x < 0 || y < 0 || x >= MW || y >= MH) return;
+  if (walkable(x, y)) { const p = findPath(P.x, P.y, (a, b) => a === x && b === y); if (p) { P.path = p; P.after = null; markT = [x, y, .5]; } return; }
+  // Ziel antippen: daneben laufen, dann benutzen
+  const near = (a, b) => Math.abs(a - x) + Math.abs(b - y) === 1;
+  if (near(P.x, P.y) && P.t >= 1 && !P.path.length) { interact(x, y); return; }
+  const p = findPath(P.x, P.y, near); if (p) { P.path = p; P.after = () => { if (x !== P.x) P.face = x > P.x ? 1 : -1; interact(x, y); }; markT = [x, y, .5]; }
+});
+let markT = null;
+window.pjPause = () => { if (G) save(); pause(); };
+window.pjBack = function () {
+  if (PZ) { closePuzzle(); return true; }
+  if (state === "pause") { $("o-pause").style.display = "none"; state = "play"; return true; }
+  if (state === "play") { pause(); return true; }
+  home(); return true;
+};
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+  if (G) { if (state === "play" && !dq && !PZ && !ending) updatePlayer(dt); draw(dt); }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("toast").style.opacity = 0; }
+  requestAnimationFrame(loop);
+}
+function ready() {
+  makeArt();
+  const s = loadSave(); $("t-cont").style.display = s ? "flex" : "none";
+  G = s || freshState(); loadWorld(); placePlayer(); hud();
+  $("o-title").style.display = "flex"; state = "title";
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

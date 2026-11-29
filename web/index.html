@@ -32,6 +32,7 @@ h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-siz
   <div class="tile" style="left:574px;top:62px;background:#c8f0c0" data-go="ludo.html"><canvas id="t4"></canvas><div class="lbl" style="font-size:11.5px">Mensch ärgere dich nicht</div></div>
   <div class="tile" style="left:70px;top:214px;background:#fff0b8" data-go="quetsch.html"><canvas id="t5"></canvas><div class="lbl">Squishy-Quetschen</div></div>
   <div class="tile" style="left:238px;top:214px;background:#e4d4ff" data-go="huelle.html"><canvas id="t6"></canvas><div class="lbl" style="font-size:12px">Handyhüllen-Werkstatt</div></div>
+  <div class="tile" style="left:406px;top:214px;background:#cfeec0" data-go="rpg.html"><canvas id="t7"></canvas><div class="lbl" style="font-size:12px">Rette den Drachen</div></div>
   <button class="btn" id="snd" style="left:14px;top:12px;width:44px;height:44px;background:#8e7bff;font-size:20px;border-radius:50%">🔊</button>
   <button class="btn" id="quit" style="right:14px;top:12px;width:120px;height:44px;background:#ff6b6b;font-size:18px">⏻ Beenden</button>
   <div id="ver" style="position:absolute;right:14px;bottom:6px;font-size:11px;color:rgba(255,255,255,.8)"></div>
@@ -104,6 +105,18 @@ g.fillStyle = "#2b2235"; rrp(g, -31, -59, 28, 32, 9); g.fill();
 g.fillStyle = "#ff4f7a"; heart(g, 18, -42, 9); g.fillStyle = "#ffd23a"; star(g, -12, 6, 12); g.fillStyle = "#fff"; star(g, 20, 14, 5); star(g, 8, -14, 4);
 g.restore();
 g.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y] of [[36, 30], [176, 40], [170, 120]]) star(g, x, y, 5);
+
+// Kachel 7: Rette den Drachen (Pixel-Bild)
+{ const k7 = hi("t7", 212, 152); const town = new Image(), dun = new Image(); let n = 0;
+  const pal = { k: "#3b2a2a", g: "#5fc06a", G: "#3a8a4a", y: "#ffe28a", w: "#ffffff", p: "#ff8fb0" };
+  const DR = ["................", "...kk......kk...", "..kyyk....kyyk..", "...kkkkkkkkkk...", "..kggggggggggk..", ".kggwwggggwwggk.", ".kggwkggggwkggk.", ".kgggppggppgggk.", "kk.kggggggggk.kk", "kGk.kkggggkk.kGk", "kGGkgyyyyyygkGGk", ".kGkgyyyyyygkGk.", "..kkgyyyyyygkk..", "...kggyyyyggk...", "...kgk.kk.kgk...", "....k......k...."];
+  const draw = () => { if (++n < 2) return; k7.imageSmoothingEnabled = false; const t = (im, i, x, y, s) => k7.drawImage(im, (i % 12) * 16, Math.floor(i / 12) * 16, 16, 16, x, y, s, s);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) t(town, (x * 7 + y * 3) % 5 ? 0 : 1, x * 40 - 14, y * 40, 40);
+    t(town, 3, 150, 0, 40); t(town, 15, 150, 40, 40); t(town, 4, 4, 2, 40); t(town, 16, 4, 42, 40);
+    for (let i = 0; i < 3; i++) t(dun, 40, 120 + i * 30, 76, 30);
+    DR.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) { k7.fillStyle = pal[ch]; k7.fillRect(126 + x * 4, 14 + y * 4, 4, 4); } }));
+    t(dun, 99, 42, 82, 56); t(town, 93, 100, 114, 26); };
+  town.onload = dun.onload = draw; town.src = "rpg-town.png"; dun.src = "rpg-dungeon.png"; }
 
 // Ton (gilt für alle Spiele)
 let soundOn = true; try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
