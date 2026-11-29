@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tierpension</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:#8fd46a}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0;overflow:hidden}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+.ov{position:absolute;inset:0;background:rgba(40,30,50,.6);display:none;align-items:center;justify-content:center}
+.box{background:#fff8ec;border:4px solid #4a2a3a;border-radius:18px;padding:12px 20px;text-align:center;color:#4a2a3a;box-shadow:0 6px 0 rgba(0,0,0,.35);max-width:620px;max-height:350px;overflow:auto}
+.box h2{margin:0 0 6px;font-size:22px;color:#d9536f}
+.b{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3);border:3px solid #4a2a3a;box-shadow:0 4px 0 rgba(0,0,0,.35);font-family:inherit;font-size:16px;padding:8px 18px;margin:4px;cursor:pointer}
+.b:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.row{display:flex;align-items:center;gap:10px;background:#f6e6cc;border:2px solid #d8bc94;border-radius:12px;padding:6px 10px;margin:6px 0;text-align:left;font-size:14px}
+.row .ic{font-size:26px;width:34px;text-align:center}
+.row .tx{flex:1}
+.row small{color:#8a6a5a}
+.row.done{background:#d9f5c0;border-color:#8ac070}
+.row.lock{opacity:.55}
+#day-list{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 6px}
+#day-list>div:first-child,#day-list>div:last-child{grid-column:1/-1}
+#day-list .row{font-size:12px;padding:3px 6px;margin:3px 0;gap:5px}
+#day-list .row .ic{font-size:18px;width:22px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="ov" id="o-build"><div class="box"><h2>🔨 Bauen</h2><div id="build-list"></div><button class="b" style="background:#8e7bff" data-close>Schließen</button></div></div>
+  <div class="ov" id="o-tasks"><div class="box"><h2>📋 Aufgaben für heute</h2><div id="task-list"></div><button class="b" style="background:#8e7bff" data-close>Schließen</button></div></div>
+  <div class="ov" id="o-day"><div class="box"><h2 id="day-title">🌙 Feierabend!</h2><div id="day-list"></div><button class="b" style="background:#3fc77a" id="day-go">☀️ Neuer Tag</button></div></div>
+  <div class="ov" id="o-pause"><div class="box"><h2>Pause</h2><button class="b" style="background:#3fc77a" id="p-go">Weiter</button><br><button class="b" style="background:#8e7bff" id="p-home">◀ Zur Spielewelt</button><div style="font-size:12px;margin-top:8px;color:#8a6a5a">Alles wird automatisch gespeichert.</div></div></div>
+  <div class="ov" id="o-help"><div class="box"><h2>🐾 Deine Tierpension</h2><div style="font-size:15px;line-height:1.45">Tiere wohnen ein paar Tage bei dir.<br>👆 Tippe ein Tier an, dann ein Werkzeug unten (Futter, Wasser, Bürsten …).<br>Glückliche Tiere bringen Taler. Damit baust du neue Gehege,<br>und es kommen neue Tierarten zu dir!</div><button class="b" style="background:#3fc77a" data-close>Los geht's!</button></div></div>
+</div>
+<script src="squishy-art.js"></script>
+<script src="tiere.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function fit() { const k = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`; }
+addEventListener("resize", fit); fit();
+const D = 2.5, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d"); c.scale(D, D);
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .08, slide = 0, when = 0) {
+  if (!soundOn || !AC) return; const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const sTap = () => tone(660, .06, "triangle", .07);
+const sCoin = () => { tone(988, .08, "square", .05); tone(1319, .18, "square", .05, 0, .08); };
+const sHappy = () => [523, 659, 784].forEach((f, i) => tone(f, .14, "triangle", .08, 0, i * .07));
+const sNo = () => tone(240, .18, "triangle", .08, -60);
+const sBuild = () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .16, "triangle", .09, 0, i * .09));
+const VOICE = { hund: () => { tone(420, .08, "square", .05, -120); tone(380, .1, "square", .05, -120, .12); }, katze: () => tone(700, .35, "sine", .07, 300), hase: () => tone(1200, .05, "sine", .05), pony: () => { tone(500, .4, "sawtooth", .03, -250); }, hamster: () => [1500, 1700].forEach((f, i) => tone(f, .04, "sine", .05, 0, i * .06)), vogel: () => [1800, 2200, 1900].forEach((f, i) => tone(f, .06, "sine", .05, 200, i * .07)) };
+
+// ---------- Daten
+const PENS = [
+  { id: "hund", name: "Hundewiese", ic: "🐶", col: "#c6ef9c", cost: 0, lvl: 1 },
+  { id: "katze", name: "Katzenzimmer", ic: "🐱", col: "#ffe2b8", cost: 30, lvl: 1 },
+  { id: "hase", name: "Hasenstall", ic: "🐰", col: "#d9f5c0", cost: 60, lvl: 2 },
+  { id: "hamster", name: "Hamsterhaus", ic: "🐹", col: "#ffe9c9", cost: 80, lvl: 3 },
+  { id: "vogel", name: "Vogelhaus", ic: "🐦", col: "#d6f0ff", cost: 110, lvl: 4 },
+  { id: "pony", name: "Ponystall", ic: "🐴", col: "#e9dfb8", cost: 160, lvl: 5 },
+];
+const NAMES = { hund: ["Bello", "Luna", "Rocky", "Bobby", "Nala", "Sammy", "Paul"], katze: ["Mimi", "Tiger", "Kitty", "Felix", "Minka", "Lilly", "Muffin"], hase: ["Hoppel", "Flocke", "Stups", "Möhrchen", "Lotte", "Puschel"], hamster: ["Krümel", "Erdnuss", "Bolle", "Keks", "Pünktchen"], vogel: ["Piepsi", "Rio", "Kiwi", "Hansi", "Sunny"], pony: ["Lotte", "Sternchen", "Fluffy", "Max", "Bella", "Karamell"] };
+const COLS = { hund: ["#e8b878", "#8a5a3a", "#f4ead8", "#3a3030"], katze: ["#f0a860", "#9a9ab0", "#f4ead8", "#4a4048"], hase: ["#ffffff", "#c8a888", "#a0a0a8"], hamster: ["#f2c27a", "#fff0dc", "#d89a5a"], vogel: ["#7ed957", "#5fb8ff", "#ffd23a"], pony: ["#c98a52", "#f4ead8", "#7a5a48", "#3a3030"] };
+const NEEDS = [["futter", "🍖", "#ff9a3a"], ["wasser", "💧", "#5fb8ff"], ["fell", "🪮", "#c79cff"], ["sauber", "🛁", "#4fd0c0"], ["spass", "🎾", "#7ec850"], ["schlaf", "💤", "#ff6b9a"]];
+const TOOLS = [["futter", "🍖", "Futter"], ["wasser", "💧", "Wasser"], ["fell", "🪮", "Bürsten"], ["sauber", "🛁", "Baden"], ["spass", "🎾", "Spielen"], ["schlaf", "💤", "Schlafen"]];
+const SAY = { futter: "Ich hab Hunger!", wasser: "Ich hab Durst!", fell: "Bürstest du mich?", sauber: "Ich bin schmutzig!", spass: "Mir ist langweilig!", schlaf: "Ich bin müde …" };
+const FULL = { futter: "Ich bin satt!", wasser: "Kein Durst mehr!", fell: "Mein Fell glänzt schon!", sauber: "Ich bin schon sauber!", spass: "Ich hab genug gespielt!", schlaf: "Ich bin hellwach!" };
+const XP = [0, 25, 60, 110, 175, 255, 350, 460, 590, 740];
+const DAYLEN = 150;
+const TASKS = [
+  t => ({ k: "tool", tool: "fell", n: 3, txt: "Bürste 3 Mal ein Tier" }),
+  t => ({ k: "tool", tool: "futter", n: 4, txt: "Füttere 4 Mal" }),
+  t => ({ k: "tool", tool: "spass", n: 3, txt: "Spiele 3 Mal mit Tieren" }),
+  t => ({ k: "tool", tool: "sauber", n: 2, txt: "Bade 2 Mal ein Tier" }),
+  t => ({ k: "coins", n: 25, txt: "Verdiene 25 Taler" }),
+  t => ({ k: "happy", n: 2, txt: "Mach 2 Tiere rundum glücklich (alle Balken voll)" }),
+  t => ({ k: "care", n: 12, txt: "Kümmere dich 12 Mal um Tiere" }),
+];
+
+// ---------- Spielstand
+let S;
+function fresh() { const s = { coins: 20, xp: 0, day: 1, t: 0, built: ["hund"], guests: [], tasks: [], earned: 0, helped: false, page: 0 }; return s; }
+function save() { try { localStorage.setItem("pension-spiel", JSON.stringify(S)); } catch (e) { } }
+function load() { try { return JSON.parse(localStorage.getItem("pension-spiel") || "null"); } catch (e) { return null; } }
+const lvl = () => { let l = 1; while (l < XP.length && S.xp >= XP[l]) l++; return l; };
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function newGuest(type, slot) {
+  const used = S.guests.map(g => g.name);
+  const names = NAMES[type].filter(n => !used.includes(n));
+  const g = { type, slot, name: rnd(names.length ? names : NAMES[type]), col: Math.floor(Math.random() * COLS[type].length), stay: 1 + Math.floor(Math.random() * 3), n: {}, x: .3 + Math.random() * .4, y: .6 + Math.random() * .3 };
+  for (const [k] of NEEDS) g.n[k] = .25 + Math.random() * .45;
+  return g;
+}
+function arrive(first) {
+  const arrived = [];
+  S.built.forEach(id => {
+    const inPen = S.guests.filter(g => g.type === id);
+    for (let sl = 0; sl < 2; sl++) if (!inPen.some(g => g.slot === sl) && (first || Math.random() < .75)) { const g = newGuest(id, sl); S.guests.push(g); inPen.push(g); arrived.push(g); }
+  });
+  return arrived;
+}
+function newTasks() { const pool = TASKS.slice().sort(() => Math.random() - .5); S.tasks = pool.slice(0, 3).map(f => Object.assign(f(), { p: 0, done: false })); }
+
+// ---------- Zustand Laufzeit
+let sel = null, fx = [], pops = [], toastTxt = "", toastT = 0, time = 0, anim = new Map(), paused = false;
+function A(g) { if (!anim.has(g)) anim.set(g, { hop: 0, act: null, actT: 0, tx: g.x, ty: g.y, face: 1, shake: 0, bubble: 0, think: Math.random() * 6 }); return anim.get(g); }
+function toast(t) { toastTxt = t; toastT = 2.4; }
+
+// ---------- Gehege-Layout (3 pro Seite)
+const SLOT = [{ x: 20, w: 213 }, { x: 243, w: 213 }, { x: 466, w: 213 }];
+const PY = 150, PH = 158;
+function penRect(i) { const s = SLOT[i % 3]; return { x: s.x, y: PY, w: s.w, h: PH }; }
+function guestPos(g) { const i = PENS.findIndex(p => p.id === g.type), r = penRect(i); return [r.x + 20 + g.x * (r.w - 40), r.y + 40 + g.y * (r.h - 60)]; }
+function onPage(i) { return Math.floor(i / 3) === S.page; }
+
+// ---------- Tiere zeichnen
+function ol(w = 2) { c.strokeStyle = OL; c.lineWidth = w; }
+function E(x, y, rx, ry, col, line = true) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fillStyle = col; c.fill(); if (line) { ol(); c.stroke(); } }
+function shadowE(x, y, r) { c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(x, y, r, r * .3, 0, 0, 7); c.fill(); }
+function faceOn(x, y, s, mood, sleep) {
+  if (sleep) { c.strokeStyle = "#2a1a20"; c.lineWidth = 1.4 * s; for (const k of [-1, 1]) { c.beginPath(); c.arc(x + k * 4 * s, y, 2 * s, .2, Math.PI - .2); c.stroke(); } }
+  else eyes(c, x, y, s * 1.15, 3.8);
+  if (mood > .55) smile(c, x, y + 6 * s, s); else { c.strokeStyle = "#2a1a20"; c.lineWidth = 1.1 * s; c.beginPath(); c.arc(x, y + 9 * s, 2 * s, Math.PI + .3, -.3); c.stroke(); }
+  blush(c, x, y + 5 * s, s, 7);
+}
+function dirty(x, y, s, v) { if (v > .35) return; c.fillStyle = "rgba(120,80,40,.45)"; for (const [a, b, r] of [[-10, 6, 4], [8, 10, 3], [2, -4, 2.5], [-4, 14, 3]]) { c.beginPath(); c.arc(x + a * s, y + b * s, r * s, 0, 7); c.fill(); } }
+function messy(x, y, s, v) { if (v > .35) return; c.strokeStyle = "rgba(74,42,58,.6)"; c.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const a = -2.4 + i * .45; c.beginPath(); c.moveTo(x + Math.cos(a) * 14 * s, y + Math.sin(a) * 12 * s); c.lineTo(x + Math.cos(a) * 20 * s, y + Math.sin(a) * 18 * s); c.stroke(); } }
+function drawAnimal(g, x, y, s, a) {
+  const col = COLS[g.type][g.col], mood = happy(g), sleep = a.act === "schlaf", sq = sleep ? .85 : 1, hop = a.hop;
+  c.save(); c.translate(x, y); shadowE(0, 2, 24 * s); c.translate(0, -hop); if (a.shake > 0) c.translate(Math.sin(time * 50) * 3, 0); c.scale(a.face, sq); c.translate(0, -24 * s * (1 - sq) * 0);
+  const t = g.type;
+  if (t === "hund") {
+    E(0, -16 * s, 22 * s, 16 * s, col); E(16 * s, -12 * s, 5 * s, 3.5 * s, col);
+    E(-3 * s, -40 * s, 18 * s, 15 * s, col); E(-19 * s, -38 * s, 6 * s, 12 * s, shade(col)); E(13 * s, -38 * s, 6 * s, 12 * s, shade(col));
+    E(-3 * s, -33 * s, 8 * s, 5.5 * s, "#fff4e4", false); E(-3 * s, -36 * s, 3 * s, 2 * s, "#2a1a20", false);
+    faceOn(-3 * s, -44 * s, s, mood, sleep); messy(0, -40 * s, s, g.n.fell); dirty(0, -16 * s, s, g.n.sauber);
+  } else if (t === "katze") {
+    E(0, -15 * s, 19 * s, 15 * s, col); c.strokeStyle = col; c.lineWidth = 6 * s; c.lineCap = "round"; c.beginPath(); c.moveTo(16 * s, -10 * s); c.quadraticCurveTo(34 * s, -16 * s + Math.sin(time * 3) * 4, 28 * s, -32 * s); c.stroke();
+    c.fillStyle = col; ol(); for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 15 * s, -44 * s); c.lineTo(k * 12 * s, -62 * s); c.lineTo(k * 2 * s, -50 * s); c.fill(); c.stroke(); }
+    E(0, -38 * s, 18 * s, 14 * s, col); faceOn(0, -40 * s, s, mood, sleep);
+    c.strokeStyle = "rgba(74,42,58,.5)"; c.lineWidth = 1; for (const k of [-1, 1]) for (const d of [-1, 1]) { c.beginPath(); c.moveTo(k * 8 * s, -34 * s); c.lineTo(k * 18 * s, (-34 + d * 3) * s); c.stroke(); }
+    messy(0, -38 * s, s, g.n.fell); dirty(0, -15 * s, s, g.n.sauber);
+  } else if (t === "hase") {
+    E(0, -13 * s, 16 * s, 13 * s, col); E(13 * s, -8 * s, 5 * s, 5 * s, "#fff");
+    for (const k of [-1, 1]) { c.save(); c.translate(k * 6 * s, -44 * s); c.rotate(k * .12 + (sleep ? k * .5 : 0)); E(0, -12 * s, 5 * s, 14 * s, col); E(0, -11 * s, 2.5 * s, 9 * s, "#ffc2d4", false); c.restore(); }
+    E(0, -33 * s, 14 * s, 12 * s, col); faceOn(0, -35 * s, s * .9, mood, sleep); messy(0, -33 * s, s * .8, g.n.fell); dirty(0, -13 * s, s * .8, g.n.sauber);
+  } else if (t === "hamster") {
+    E(0, -16 * s, 20 * s, 17 * s, col); E(0, -10 * s, 12 * s, 9 * s, "#fff6e8", false);
+    for (const k of [-1, 1]) E(k * 12 * s, -32 * s, 5 * s, 5 * s, shade(col));
+    E(-8 * s, -1 * s, 4 * s, 2.5 * s, "#ffb0c0"); E(8 * s, -1 * s, 4 * s, 2.5 * s, "#ffb0c0");
+    faceOn(0, -22 * s, s * .85, mood, sleep); messy(0, -18 * s, s * .8, g.n.fell); dirty(0, -14 * s, s * .8, g.n.sauber);
+  } else if (t === "vogel") {
+    c.strokeStyle = "#8a5530"; c.lineWidth = 4 * s; c.beginPath(); c.moveTo(-22 * s, 0); c.lineTo(22 * s, 0); c.stroke();
+    c.fillStyle = shade(col); ol(); c.beginPath(); c.moveTo(-4 * s, -14 * s); c.lineTo(-20 * s, 8 * s); c.lineTo(-8 * s, 4 * s); c.fill(); c.stroke();
+    E(2 * s, -18 * s, 13 * s, 16 * s, col); E(4 * s, -38 * s, 11 * s, 10 * s, col);
+    c.fillStyle = "#ffb03a"; c.beginPath(); c.moveTo(13 * s, -40 * s); c.lineTo(21 * s, -37 * s); c.lineTo(13 * s, -34 * s); c.fill(); ol(1.5); c.stroke();
+    const w = sleep ? 0 : Math.sin(time * 8) * .3; c.save(); c.translate(-4 * s, -20 * s); c.rotate(w); E(0, 0, 6 * s, 11 * s, shade(col)); c.restore();
+    faceOn(4 * s, -40 * s, s * .75, mood, sleep); messy(2 * s, -22 * s, s * .7, g.n.fell); dirty(2 * s, -16 * s, s * .7, g.n.sauber);
+  } else if (t === "pony") {
+    const m = shade(col);
+    for (const lx of [-16, -8, 8, 16]) { c.fillStyle = col; ol(); c.beginPath(); c.roundRect(lx * s - 3 * s, -18 * s, 6 * s, 18 * s, 2 * s); c.fill(); c.stroke(); c.fillStyle = "#4a3a3a"; c.fillRect(lx * s - 3 * s, -4 * s, 6 * s, 4 * s); }
+    E(0, -24 * s, 26 * s, 14 * s, col);
+    c.strokeStyle = m; c.lineWidth = 7 * s; c.lineCap = "round"; c.beginPath(); c.moveTo(-24 * s, -26 * s); c.quadraticCurveTo(-36 * s, -18 * s, -32 * s, -4 * s); c.stroke();
+    c.save(); c.translate(18 * s, -38 * s); c.rotate(-.25); E(0, -6 * s, 10 * s, 18 * s, col); c.restore();
+    E(26 * s, -52 * s, 14 * s, 11 * s, col); E(34 * s, -48 * s, 7 * s, 6 * s, "#f6d8c8");
+    c.fillStyle = col; ol(); c.beginPath(); c.moveTo(20 * s, -60 * s); c.lineTo(22 * s, -70 * s); c.lineTo(27 * s, -61 * s); c.fill(); c.stroke();
+    c.fillStyle = m; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse((14 - i * 2) * s, (-58 + i * 7) * s, 5 * s, 6 * s, .4, 0, 7); c.fill(); }
+    faceOn(26 * s, -55 * s, s * .8, mood, sleep); messy(0, -26 * s, s, g.n.fell); dirty(0, -24 * s, s, g.n.sauber);
+  }
+  c.restore();
+}
+function shade(h) { const n = parseInt(h.slice(1), 16), f = .72; return "rgb(" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * f)).join(",") + ")"; }
+const SCALE = { hund: 1, katze: 1, hase: 1, hamster: .95, vogel: 1.1, pony: .95 };
+function happy(g) { let s = 0; for (const [k] of NEEDS) s += g.n[k]; return s / NEEDS.length; }
+function allFull(g) { return NEEDS.every(([k]) => g.n[k] > .8); }
+function lowest(g) { let m = null; for (const [k] of NEEDS) if (!m || g.n[k] < g.n[m]) m = k; return m; }
+
+// ---------- Hintergrund und Gehege
+function bgDraw() {
+  c.fillStyle = lin(c, 0, 0, 0, 370, ["#9fdcff", "#d8f2ff", "#bdeb9a", "#8fd46a"]); c.fillRect(0, 0, 800, 370);
+  for (const [x, y, s] of [[250, 40, 1], [520, 28, .8], [90, 70, .6]]) { const xx = (x + time * 4 * s) % 900 - 50; c.fillStyle = "rgba(255,255,255,.9)"; for (const [a, b, r] of [[0, 0, 18], [20, -8, 22], [42, 0, 17], [22, 6, 18]]) { c.beginPath(); c.arc(xx + a * s, y + b * s, r * s, 0, 7); c.fill(); } }
+  c.fillStyle = "#a6e07e"; c.beginPath(); c.moveTo(0, 130); c.quadraticCurveTo(200, 95, 400, 125); c.quadraticCurveTo(600, 150, 800, 115); c.lineTo(800, 370); c.lineTo(0, 370); c.fill();
+  // Scheune
+  c.fillStyle = "#d9534f"; rrp(c, 560, 40, 120, 90, 6); c.fill(); ol(3); c.stroke();
+  c.fillStyle = "#a83a3a"; c.beginPath(); c.moveTo(550, 48); c.lineTo(620, 6); c.lineTo(690, 48); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#fff3d6"; rrp(c, 595, 80, 50, 50, 4); c.fill(); c.stroke(); c.strokeStyle = "#d9534f"; c.lineWidth = 3; c.beginPath(); c.moveTo(595, 80); c.lineTo(645, 130); c.moveTo(645, 80); c.lineTo(595, 130); c.stroke();
+  // Abend-Tönung
+  const k = S.t / DAYLEN; if (k > .75) { c.fillStyle = "rgba(255,140,80," + ((k - .75) * .6) + ")"; c.fillRect(0, 0, 800, 370); }
+}
+function penDraw(i) {
+  const p = PENS[i], r = penRect(i), built = S.built.includes(p.id);
+  if (!built) {
+    rrp(c, r.x, r.y, r.w, r.h, 18); c.fillStyle = "rgba(255,255,255,.25)"; c.fill(); c.strokeStyle = "rgba(74,42,58,.35)"; c.lineWidth = 3; c.setLineDash([8, 6]); c.stroke(); c.setLineDash([]);
+    const ok = lvl() >= p.lvl;
+    c.font = "38px Arial"; c.textAlign = "center"; c.globalAlpha = ok ? 1 : .45; c.fillText(p.ic, r.x + r.w / 2, r.y + 70); c.globalAlpha = 1;
+    txt(p.name, r.x + r.w / 2, r.y + 100, 14);
+    txt(ok ? "🔨 Bauen: " + p.cost + " 🪙" : "🔒 ab Stufe " + p.lvl, r.x + r.w / 2, r.y + 122, 13, ok ? "#3a8a3a" : "#8a6a5a");
+    return;
+  }
+  rrp(c, r.x, r.y, r.w, r.h, 18); c.fillStyle = p.col; c.fill(); c.strokeStyle = "rgba(74,42,58,.4)"; c.lineWidth = 3; c.setLineDash([8, 6]); c.stroke(); c.setLineDash([]);
+  // Deko je Gehege
+  const X = r.x, Y = r.y;
+  if (p.id === "hund") { E(X + 40, Y + 138, 16, 6, "#5fa8e8"); c.fillStyle = "#c98a52"; rrp(c, X + 160, Y + 30, 40, 30, 6); c.fill(); ol(); c.stroke(); c.fillStyle = "#a8703f"; c.beginPath(); c.moveTo(X + 156, Y + 32); c.lineTo(X + 180, Y + 14); c.lineTo(X + 204, Y + 32); c.fill(); c.stroke(); c.fillStyle = "#4a2a3a"; c.beginPath(); c.arc(X + 180, Y + 52, 8, Math.PI, 0); c.fill(); }
+  if (p.id === "katze") { c.fillStyle = "#d8c0a0"; rrp(c, X + 172, Y + 40, 12, 95, 4); c.fill(); ol(); c.stroke(); E(X + 178, Y + 42, 22, 8, "#a88cff"); E(X + 178, Y + 88, 18, 7, "#a88cff"); E(X + 34, Y + 140, 22, 7, "#ffb3d9"); }
+  if (p.id === "hase") { c.fillStyle = "#7ec850"; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(X + 30 + k * 9, Y + 132, 4, 12, .3 * (k - 1.5), 0, 7); c.fill(); } E(X + 170, Y + 140, 12, 5, "#ff9a3a"); c.fillStyle = "#e9c9a0"; c.beginPath(); c.arc(X + 175, Y + 60, 26, Math.PI, 0); c.fill(); ol(); c.stroke(); c.fillStyle = "#6a4a3a"; c.beginPath(); c.arc(X + 175, Y + 60, 12, Math.PI, 0); c.fill(); }
+  if (p.id === "hamster") { c.strokeStyle = "#ff9ac0"; c.lineWidth = 5; c.beginPath(); c.arc(X + 175, Y + 70, 26, 0, 7); c.stroke(); c.lineWidth = 2; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + time; c.beginPath(); c.moveTo(X + 175, Y + 70); c.lineTo(X + 175 + Math.cos(a) * 26, Y + 70 + Math.sin(a) * 26); c.stroke(); } E(X + 36, Y + 140, 16, 6, "#ffe08a"); }
+  if (p.id === "vogel") { c.strokeStyle = "#c9a26a"; c.lineWidth = 2; for (let k = 0; k <= 8; k++) { c.beginPath(); c.moveTo(X + 10 + k * (r.w - 20) / 8, Y + 26); c.lineTo(X + 10 + k * (r.w - 20) / 8, Y + 30); c.stroke(); } E(X + 180, Y + 138, 14, 5, "#ffe08a"); }
+  if (p.id === "pony") { c.fillStyle = "#f2d27a"; for (let k = 0; k < 3; k++) { rrp(c, X + 150 + k * 6, Y + 112 - k * 12, 46, 14, 4); c.fill(); ol(1.5); c.stroke(); } E(X + 36, Y + 140, 20, 7, "#8a6a5a"); }
+  // Schild
+  panel(r.x + r.w / 2 - 54, r.y - 12, 108, 24, 10); txt(p.ic + " " + p.name, r.x + r.w / 2, r.y + 5, 12);
+  if (!S.guests.some(g => g.type === p.id)) txt("Heute keine Gäste", r.x + r.w / 2, r.y + 90, 12, "#8a6a5a");
+}
+function panel(x, y, w, h, r = 12, f = "rgba(255,248,236,.96)") { c.save(); c.shadowColor = "rgba(0,0,0,.22)"; c.shadowOffsetY = 3; rrp(c, x, y, w, h, r); c.fillStyle = f; c.fill(); c.restore(); ol(3); rrp(c, x, y, w, h, r); c.stroke(); }
+function txt(t, x, y, sz, col = "#4a2a3a", al = "center", w = "bold") { c.font = w + " " + sz + "px Trebuchet MS"; c.fillStyle = col; c.textAlign = al; c.fillText(t, x, y); }
+function bigBtn(x, y, w, h, col, t, sz = 15) { c.save(); c.shadowColor = "rgba(0,0,0,.3)"; c.shadowOffsetY = 4; rrp(c, x, y, w, h, 12); c.fillStyle = col; c.fill(); c.restore(); ol(3); rrp(c, x, y, w, h, 12); c.stroke(); txt(t, x + w / 2, y + h / 2 + sz * .36, sz, "#fff"); }
+function bar(x, y, w, v, col, ic) { c.font = "12px Arial"; c.textAlign = "left"; c.fillText(ic, x, y + 11); rrp(c, x + 18, y + 1, w, 11, 6); c.fillStyle = "#ead6b8"; c.fill(); rrp(c, x + 18, y + 1, Math.max(11, w * v), 11, 6); c.fillStyle = v < .3 ? "#ff5f6a" : col; c.fill(); ol(1.5); rrp(c, x + 18, y + 1, w, 11, 6); c.stroke(); }
+
+// ---------- Buttons auf dem Canvas
+const UI = { build: [10, 318, 128, 46], tasks: [586, 318, 98, 46], page: [380, 62, 170, 34] };
+const TB = { x: 146, y: 318, w: 432 };
+function toolRect(k) { return [TB.x + 8 + k * 70, TB.y + 4, 64, 38]; }
+const inR = (x, y, r) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+
+function hudDraw() {
+  panel(10, 10, 196, 46); txt("🪙 " + S.coins, 24, 40, 18, "#4a2a3a", "left");
+  const L = lvl(), nx = XP[L] || XP[XP.length - 1], pv = XP[L - 1] || 0;
+  txt("⭐ Stufe " + L, 104, 32, 14, "#4a2a3a", "left"); rrp(c, 104, 38, 92, 9, 5); c.fillStyle = "#ead6b8"; c.fill(); rrp(c, 104, 38, Math.max(9, 92 * Math.min(1, (S.xp - pv) / Math.max(1, nx - pv))), 9, 5); c.fillStyle = "#ffd23a"; c.fill();
+  panel(214, 10, 160, 46); txt("☀️ Tag " + S.day, 226, 31, 15, "#4a2a3a", "left");
+  rrp(c, 226, 38, 96, 9, 5); c.fillStyle = "#ead6b8"; c.fill(); rrp(c, 226, 38, Math.max(9, 96 * (S.t / DAYLEN)), 9, 5); c.fillStyle = "#ffb04a"; c.fill();
+  c.font = "18px Arial"; c.textAlign = "center"; c.fillText("🌙", 352, 39);
+  if (S.built.length > 3 || lvl() >= 2) { const r = UI.page; bigBtn(r[0], r[1], r[2], r[3], "#5fb8ff", S.page ? "◀ Zurück zu Seite 1" : "Mehr Gehege ▶", 13); }
+  // Werkzeuge
+  panel(TB.x, TB.y, TB.w, 46, 14);
+  TOOLS.forEach(([k, ic, name], i) => { const r = toolRect(i), need = sel && sel.n[k] < .3; rrp(c, r[0], r[1], r[2], r[3], 10); c.fillStyle = need ? "#ffe08a" : "#f3e2c8"; c.fill(); ol(2); c.stroke(); c.globalAlpha = sel ? 1 : .55; c.font = "18px Arial"; c.textAlign = "center"; c.fillText(ic, r[0] + 32, r[1] + 21); txt(name, r[0] + 32, r[1] + 34, 9); c.globalAlpha = 1; });
+  bigBtn(...UI.build, "#3fc77a", "🔨 Bauen", 16);
+  const td = S.tasks.filter(t => t.done).length; bigBtn(...UI.tasks, "#ffb04a", "📋 " + td + "/3", 15);
+  // Tierkarte
+  panel(690, 62, 100, 246);
+  if (sel) {
+    txt(sel.name, 740, 86, 16); txt(PENS.find(p => p.id === sel.type).name.replace("wiese", "").replace("zimmer", "").replace("stall", "").replace("haus", ""), 740, 100, 10, "#8a6a5a", "center", "normal");
+    NEEDS.forEach(([k, ic, col], i) => bar(696, 110 + i * 20, 66, sel.n[k], col, ic));
+    const h = happy(sel); txt(h > .8 ? "😊 sehr glücklich" : h > .5 ? "🙂 zufrieden" : "😟 braucht Hilfe", 740, 246, 11);
+    txt("bleibt noch", 740, 270, 10, "#8a6a5a", "center", "normal"); txt(sel.stay + (sel.stay === 1 ? " Tag" : " Tage"), 740, 288, 14);
+  } else { c.font = "30px Arial"; c.textAlign = "center"; c.fillText("👆", 740, 140); txt("Tippe ein", 740, 172, 13); txt("Tier an!", 740, 190, 13); }
+}
+
+// ---------- Pflege
+function care(g, k) {
+  const a = A(g);
+  if (a.act === "schlaf" && k !== "schlaf") { a.shake = .4; sNo(); bubble(g, "Zzz … ich schlafe!"); return; }
+  if (g.n[k] > .85) { a.shake = .4; sNo(); bubble(g, FULL[k]); return; }
+  const wasAll = allFull(g), gain = 1 - g.n[k]; g.n[k] = 1; a.act = k; a.actT = k === "schlaf" ? 4 : 1.4; a.hop = 0;
+  const [x, y] = guestPos(g), coins = gain > .3 ? 2 : 1;
+  const L0 = lvl(); S.coins += coins; S.earned += coins; S.xp += 2; sHappy(); VOICE[g.type]();
+  pops.push({ x, y: y - 70, t: 1.2, txt: "+" + coins + " 🪙" });
+  for (let i = 0; i < 6; i++) fx.push({ x: x + (Math.random() - .5) * 30, y: y - 40, vx: (Math.random() - .5) * 40, vy: -40 - Math.random() * 40, t: 1.2, kind: "heart" });
+  progress("care", 1); progress("tool", 1, k); progress("coins", coins);
+  if (!wasAll && allFull(g)) progress("happy", 1);
+  lvlCheck(L0);
+  save();
+}
+function bubble(g, t) { const a = A(g); a.say = t; a.bubble = 2; }
+function progress(kind, n, tool) {
+  for (const t of S.tasks) { if (t.done || t.k !== kind || (t.tool && t.tool !== tool)) continue; t.p = Math.min(t.n, t.p + n); if (t.p >= t.n) { t.done = true; S.coins += 10; S.xp += 6; sCoin(); toast("📋 Aufgabe geschafft: +10 🪙"); } }
+}
+function lvlCheck(old) { const L = lvl(); if (L > old) { sBuild(); toast("⭐ Stufe " + L + "! Neue Gehege zum Bauen."); } }
+
+// ---------- Tag
+function endDay() {
+  paused = true; sel = null; const rows = [];
+  let pay = 0;
+  for (const g of S.guests) { const h = happy(g), p = 4 + Math.round(h * 8); pay += p; g.stay--; rows.push([g, h, p]); }
+  S.coins += pay; S.earned += pay; progress("coins", pay);
+  const L0 = lvl(); S.xp += S.guests.length * 3; lvlCheck(L0);
+  const leaving = S.guests.filter(g => g.stay <= 0);
+  let h = "<div style='font-size:14px'>Die Tiere bezahlen dich für heute:</div>";
+  for (const [g, hp, p] of rows) h += "<div class='row'><span class='ic'>" + PENS.find(q => q.id === g.type).ic + "</span><span class='tx'><b>" + g.name + "</b> " + (hp > .8 ? "😊" : hp > .5 ? "🙂" : "😟") + "<br><small>" + (g.stay <= 0 ? "fährt heute nach Hause 👋" : "bleibt noch " + g.stay + (g.stay === 1 ? " Tag" : " Tage")) + "</small></span><b>+" + p + " 🪙</b></div>";
+  if (!rows.length) h += "<div class='row'>Heute waren keine Gäste da.</div>";
+  h += "<div style='font-size:13px;color:#8a6a5a'>Tipp: Je glücklicher die Tiere, desto mehr Taler!</div>";
+  $("day-title").textContent = "🌙 Feierabend nach Tag " + S.day; $("day-list").innerHTML = h; $("o-day").style.display = "flex";
+  S.guests = S.guests.filter(g => g.stay > 0); anim.clear();
+  S.day++; S.t = 0; S.earned = 0;
+  for (const g of S.guests) for (const [k] of NEEDS) g.n[k] = Math.max(.1, g.n[k] - .35 - Math.random() * .2);
+  newTasks(); save();
+}
+$("day-go").onclick = () => { audio(); $("o-day").style.display = "none"; paused = false; const ar = arrive(false); if (ar.length) toast("🔔 Neue Gäste: " + ar.map(g => g.name).join(", ")); save(); };
+
+// ---------- Overlays
+function openBuild() {
+  const L = lvl(); let h = "";
+  PENS.forEach(p => {
+    const b = S.built.includes(p.id), ok = L >= p.lvl;
+    h += "<div class='row " + (b ? "done" : ok ? "" : "lock") + "'><span class='ic'>" + p.ic + "</span><span class='tx'><b>" + p.name + "</b><br><small>" + (b ? "schon gebaut ✓" : ok ? "Kostet " + p.cost + " Taler" : "ab Stufe " + p.lvl) + "</small></span>" + (!b && ok ? "<button class='b' style='background:" + (S.coins >= p.cost ? "#3fc77a" : "#b8a8a0") + ";font-size:14px;padding:6px 12px' data-build='" + p.id + "'>Bauen</button>" : "") + "</div>";
+  });
+  $("build-list").innerHTML = h; $("o-build").style.display = "flex"; paused = true;
+  $("build-list").querySelectorAll("[data-build]").forEach(b => b.onclick = () => buildPen(b.dataset.build));
+}
+function buildPen(id) {
+  const p = PENS.find(q => q.id === id);
+  if (S.coins < p.cost) { sNo(); toast("Du brauchst noch " + (p.cost - S.coins) + " Taler."); return; }
+  S.coins -= p.cost; S.built.push(id); S.xp += 10; sBuild();
+  const g1 = newGuest(id, 0); S.guests.push(g1);
+  $("o-build").style.display = "none"; paused = false; S.page = Math.floor(PENS.indexOf(p) / 3);
+  toast("🎉 " + p.name + " gebaut! " + g1.name + " zieht ein."); save();
+}
+function openTasks() {
+  let h = ""; for (const t of S.tasks) h += "<div class='row " + (t.done ? "done" : "") + "'><span class='ic'>" + (t.done ? "✅" : "📌") + "</span><span class='tx'>" + t.txt + "<br><small>" + t.p + " von " + t.n + " · Belohnung 10 🪙</small></span></div>";
+  $("task-list").innerHTML = h; $("o-tasks").style.display = "flex"; paused = true;
+}
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { audio(); b.closest(".ov").style.display = "none"; paused = false; if (!S.helped) { S.helped = true; save(); } });
+function pause() { if (paused && $("o-pause").style.display !== "flex") return; paused = true; $("o-pause").style.display = "flex"; save(); }
+$("p-go").onclick = () => { $("o-pause").style.display = "none"; paused = false; };
+function home() { save(); location.href = "index.html"; }
+$("p-home").onclick = home;
+window.pjPause = () => { save(); if (!paused) pause(); };
+window.pjBack = () => {
+  for (const id of ["o-build", "o-tasks", "o-help"]) if ($(id).style.display === "flex") { $(id).style.display = "none"; paused = false; return true; }
+  if ($("o-day").style.display === "flex") return true;
+  if ($("o-pause").style.display === "flex") { home(); return true; }
+  pause(); return true;
+};
+
+// ---------- Eingabe
+function toStage(e) { const r = $("stage").getBoundingClientRect(), k = r.width / 800; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+$("c").addEventListener("pointerdown", e => {
+  audio(); if (paused) return; const [x, y] = toStage(e);
+  if (inR(x, y, UI.build)) { sTap(); openBuild(); return; }
+  if (inR(x, y, UI.tasks)) { sTap(); openTasks(); return; }
+  if ((S.built.length > 3 || lvl() >= 2) && inR(x, y, UI.page)) { sTap(); S.page = 1 - S.page; sel = null; save(); return; }
+  for (let i = 0; i < TOOLS.length; i++) if (inR(x, y, toolRect(i))) { if (!sel) { sNo(); toast("Tippe zuerst ein Tier an!"); return; } care(sel, TOOLS[i][0]); return; }
+  // Tier antippen
+  let best = null, bd = 1e9;
+  for (const g of S.guests) { const i = PENS.findIndex(p => p.id === g.type); if (!onPage(i)) continue; const [gx, gy] = guestPos(g), d = Math.hypot(x - gx, y - (gy - 28)); if (d < 42 && d < bd) { bd = d; best = g; } }
+  if (best) { sel = best; const a = A(best); a.hop = 8; VOICE[best.type](); const lo = lowest(best); if (best.n[lo] < .3) bubble(best, SAY[lo]); return; }
+  // leeres Gehege antippen → Bauen
+  for (let i = 0; i < PENS.length; i++) { if (!onPage(i)) continue; const r = penRect(i); if (inR(x, y, [r.x, r.y, r.w, r.h]) && !S.built.includes(PENS[i].id)) { sTap(); openBuild(); return; } }
+});
+
+// ---------- Hauptschleife
+let last = performance.now(), saveT = 0;
+function update(dt) {
+  S.t += dt; saveT += dt;
+  if (saveT > 5) { saveT = 0; save(); }
+  for (const g of S.guests) {
+    const a = A(g);
+    if (a.actT > 0) { a.actT -= dt; if (a.actT <= 0) a.act = null; }
+    for (const [k] of NEEDS) { if (a.act === "schlaf" && k === "schlaf") continue; g.n[k] = Math.max(0, g.n[k] - dt * (k === "spass" ? .0075 : .0055) * (.8 + (g.name.length % 3) * .15)); }
+    if (a.hop > 0) a.hop = Math.max(0, a.hop - dt * 30);
+    if (a.shake > 0) a.shake -= dt; if (a.bubble > 0) a.bubble -= dt;
+    a.think -= dt;
+    if (a.act !== "schlaf") { const dx = a.tx - g.x, dy = a.ty - g.y, d = Math.hypot(dx, dy); if (d > .01) { const sp = .12 * dt; g.x += dx / d * Math.min(sp, d); g.y += dy / d * Math.min(sp, d); a.face = dx > 0 ? 1 : -1; a.hop = Math.abs(Math.sin(time * 12)) * 3; } else if (Math.random() < dt * .25) { a.tx = .05 + Math.random() * .9; a.ty = .55 + Math.random() * .4; } }
+    if (a.think <= 0) { a.think = 5 + Math.random() * 6; const lo = lowest(g); if (g.n[lo] < .25) bubble(g, SAY[lo]); }
+  }
+  if (S.t >= DAYLEN) endDay();
+}
+function draw(dt) {
+  bgDraw();
+  for (let i = 0; i < PENS.length; i++) if (onPage(i)) penDraw(i);
+  const vis = S.guests.filter(g => onPage(PENS.findIndex(p => p.id === g.type))).map(g => [g, guestPos(g)]).sort((a, b) => a[1][1] - b[1][1]);
+  for (const [g, [x, y]] of vis) {
+    const a = A(g);
+    if (sel === g) { c.strokeStyle = "#ffd23a"; c.lineWidth = 4; c.setLineDash([6, 5]); c.lineDashOffset = -time * 20; c.beginPath(); c.ellipse(x, y + 2, 34, 11, 0, 0, 7); c.stroke(); c.setLineDash([]); }
+    drawAnimal(g, x, y, SCALE[g.type], a);
+    actFx(g, x, y, a);
+    if (a.bubble > 0 && a.say) { c.font = "bold 11px Trebuchet MS"; const w = c.measureText(a.say).width + 16, bx = Math.max(4, Math.min(680 - w, x - w / 2)); const by = Math.max(166, y - 96); panel(bx, by, w, 24, 10); txt(a.say, bx + w / 2, by + 16, 11); }
+    else if (g.n[lowest(g)] < .25 && a.act !== "schlaf") { panel(x + 16, y - 80, 30, 26, 10); c.font = "15px Arial"; c.textAlign = "center"; c.fillText(NEEDS.find(n => n[0] === lowest(g))[1], x + 31, y - 61); }
+  }
+  for (const q of fx) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; c.globalAlpha = Math.max(0, Math.min(1, q.t)); if (q.kind === "heart") { c.fillStyle = "#ff4f7a"; heart(c, q.x, q.y, 5); } else if (q.kind === "bub") { c.strokeStyle = "rgba(120,200,255,.9)"; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.stroke(); } else { c.fillStyle = "#fff"; star(c, q.x, q.y, 4); } }
+  c.globalAlpha = 1; fx = fx.filter(q => q.t > 0);
+  for (const p of pops) { p.t -= dt; p.y -= 25 * dt; c.globalAlpha = Math.max(0, Math.min(1, p.t * 1.5)); txt(p.txt, p.x, p.y, 15, "#d98a00"); } c.globalAlpha = 1; pops = pops.filter(p => p.t > 0);
+  hudDraw();
+  // Hilfe-Knopf
+  if (toastT > 0) { toastT -= dt; c.globalAlpha = Math.min(1, toastT * 2); c.font = "bold 15px Trebuchet MS"; const w = c.measureText(toastTxt).width + 30; rrp(c, 400 - w / 2 - 50, 112, w, 30, 12); c.fillStyle = "rgba(74,42,58,.92)"; c.fill(); txt(toastTxt, 350, 132, 15, "#fff"); c.globalAlpha = 1; }
+}
+function actFx(g, x, y, a) {
+  if (!a.act) return;
+  const k = a.act, t = a.actT;
+  if (k === "futter") { E(x + 26 * a.face, y - 2, 13, 5, "#5fa8e8"); if (t > .5) { c.fillStyle = "#a8703f"; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(x + 26 * a.face - 7 + i * 3.5, y - 5 - (i % 2) * 2, 2.6, 0, 7); c.fill(); } } a.hop = Math.abs(Math.sin(time * 14)) * 2; }
+  if (k === "wasser") { E(x + 26 * a.face, y - 2, 13, 5, "#5fa8e8"); E(x + 26 * a.face, y - 4, 9, 3, "#bfe6ff", false); }
+  if (k === "fell") { const bx = x + Math.sin(time * 10) * 16, by = y - 34; c.save(); c.translate(bx, by); c.rotate(.5); c.fillStyle = "#c79cff"; rrp(c, -12, -5, 24, 10, 4); c.fill(); ol(1.5); c.stroke(); c.fillStyle = "#8a5530"; rrp(c, 10, -3, 14, 6, 3); c.fill(); c.restore(); if (Math.random() < .3) fx.push({ x: x + (Math.random() - .5) * 40, y: y - 30 - Math.random() * 30, vx: 0, vy: -20, t: .6, kind: "star" }); }
+  if (k === "sauber") { if (Math.random() < .5) fx.push({ x: x + (Math.random() - .5) * 50, y: y - 10 - Math.random() * 40, vx: (Math.random() - .5) * 10, vy: -30, t: .9, kind: "bub", r: 3 + Math.random() * 5 }); }
+  if (k === "spass") { const bx = x + 30 * a.face, by = y - 10 - Math.abs(Math.sin(time * 7)) * 34; c.fillStyle = "#ff6b6b"; c.beginPath(); c.arc(bx, by, 8, 0, 7); c.fill(); ol(1.5); c.stroke(); a.hop = Math.abs(Math.sin(time * 7)) * 8; }
+  if (k === "schlaf") { for (let i = 0; i < 3; i++) { const p = (time * .6 + i / 3) % 1; c.globalAlpha = 1 - p; txt("z", x + 18 + p * 16, y - 50 - p * 30, 10 + i * 3, "#6a5acd"); } c.globalAlpha = 1; }
+}
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+  if (!paused) update(dt);
+  draw(dt);
+  // Hilfe- und Info-Knopf neben dem Tag
+  requestAnimationFrame(loop);
+}
+// ---------- Start
+S = load();
+if (!S) { S = fresh(); arrive(true); newTasks(); save(); }
+if (!S.tasks || !S.tasks.length) newTasks();
+if (!S.helped) { $("o-help").style.display = "flex"; paused = true; }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
