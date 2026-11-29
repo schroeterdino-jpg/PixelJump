@@ -31,6 +31,7 @@ h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-siz
   <div class="tile" style="left:406px;top:62px;background:#ffe2a8" data-go="dumpling.html"><canvas id="t3"></canvas><div class="lbl">Dumpling-Werkstatt</div></div>
   <div class="tile" style="left:574px;top:62px;background:#c8f0c0" data-go="ludo.html"><canvas id="t4"></canvas><div class="lbl" style="font-size:11.5px">Mensch ärgere dich nicht</div></div>
   <div class="tile" style="left:70px;top:214px;background:#fff0b8" data-go="quetsch.html"><canvas id="t5"></canvas><div class="lbl">Squishy-Quetschen</div></div>
+  <div class="tile" style="left:238px;top:214px;background:#e4d4ff" data-go="huelle.html"><canvas id="t6"></canvas><div class="lbl" style="font-size:12px">Handyhüllen-Werkstatt</div></div>
   <button class="btn" id="snd" style="left:14px;top:12px;width:44px;height:44px;background:#8e7bff;font-size:20px;border-radius:50%">🔊</button>
   <button class="btn" id="quit" style="right:14px;top:12px;width:120px;height:44px;background:#ff6b6b;font-size:18px">⏻ Beenden</button>
   <div id="ask"><div class="box">Spielewelt beenden?<div class="row"><button class="btn" id="no" style="background:#8e7bff">Nein</button><button class="btn" id="yes" style="background:#ff6b6b">Ja</button></div></div></div>
@@ -85,6 +86,17 @@ animal(g, 0, 60, 70, 1.5); animal(g, 2, 152, 70, 1.5); animal(g, 1, 84, 132, 1.5
 g = hi("t5", 212, 152);
 butterSquishy(g, BUTTERS[4], 82, 140, .5); butterSquishy(g, BUTTERS[0], 96, 96, .55); butterSquishy(g, BUTTERS[5], 158, 70, .5);
 g.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y] of [[30, 26], [70, 18], [190, 110]]) star(g, x, y, 5);
+
+// Kachel 6: Handyhüllen-Werkstatt
+g = hi("t6", 212, 152);
+g.save(); g.translate(106, 76); g.rotate(-.12);
+g.save(); g.shadowColor = "rgba(80,30,100,.35)"; g.shadowBlur = 10; g.shadowOffsetY = 5; rrp(g, -38, -66, 76, 136, 16); g.fillStyle = lin(g, -38, -66, 38, 70, ["#ffb3d9", "#d9b3ff", "#b3e0ff"]); g.fill(); g.restore();
+g.strokeStyle = "#fff"; g.lineWidth = 3; rrp(g, -38, -66, 76, 136, 16); g.stroke();
+g.fillStyle = "#2b2235"; rrp(g, -31, -59, 28, 32, 9); g.fill();
+["#ff4d6d", "#ff9f3a", "#ffe23a", "#5fd96a", "#3fb6ff", "#9a6bff"].forEach((q, i) => { g.strokeStyle = q; g.lineWidth = 3; g.beginPath(); g.arc(0, 60, 30 - i * 3, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); });
+g.fillStyle = "#ff4f7a"; heart(g, 18, -42, 9); g.fillStyle = "#ffd23a"; star(g, -12, 6, 12); g.fillStyle = "#fff"; star(g, 20, 14, 5); star(g, 8, -14, 4);
+g.restore();
+g.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y] of [[36, 30], [176, 40], [170, 120]]) star(g, x, y, 5);
 
 // Ton (gilt für alle Spiele)
 let soundOn = true; try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
