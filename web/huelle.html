@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Handyhüllen-Werkstatt</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:linear-gradient(135deg,#ffd9ef,#e4d8ff,#d4f0ff)}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:14px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.2);border:0;font-family:inherit;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.steps{position:absolute;left:330px;top:14px;display:flex;gap:6px}
+.st{width:60px;height:46px;border-radius:12px;background:rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:bold;color:#7a4a86}
+.st b{font-size:18px;line-height:20px}
+.st.on{background:#ff5fa8;color:#fff;box-shadow:0 3px 0 #c2408f}
+.st.done{background:#d8f5dd;color:#2f8f4a}
+#panel{position:absolute;left:330px;top:72px;width:456px;height:240px;background:rgba(255,255,255,.9);border-radius:20px;padding:12px 16px;color:#5a2a66}
+.pg{display:none}
+.pg.on{display:block}
+.pg h3{margin:0 0 8px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.sw.sel,.card.sel,.tool.sel,.sz.sel{outline:3px solid #ff5fa8;outline-offset:2px}
+.card{width:96px;height:118px;border-radius:14px;background:#f6effa;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px;font-weight:bold;padding-bottom:4px}
+.card canvas{width:70px;height:92px}
+.grad{width:60px;height:34px;border-radius:12px;border:3px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.tool{width:66px;height:52px;border-radius:12px;background:#f6effa;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:bold}
+.tool b{font-size:20px}
+.sz{width:40px;height:40px;border-radius:10px;background:#f6effa;display:flex;align-items:center;justify-content:center}
+.sz i{display:block;border-radius:50%;background:#5a2a66}
+.stk{width:50px;height:50px;border-radius:12px;background:#f6effa}
+.lbl{font-size:12px;font-weight:bold;color:#a07aa0;margin:6px 0 4px}
+.ov{position:absolute;inset:0;background:rgba(60,20,80,.6);display:none;align-items:center;justify-content:center}
+.ov .box{background:#fff;border-radius:24px;padding:14px 20px;text-align:center;color:#5a2a66;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.ov h2{margin:0 0 8px;font-size:24px;color:#ff4f9a}
+#coll{display:flex;flex-wrap:wrap;gap:8px;width:620px;max-height:250px;overflow-y:auto;justify-content:center;touch-action:pan-y}
+#coll img{width:62px;height:104px;object-fit:contain;background:#f6effa;border-radius:10px;padding:3px}
+.ov .btn{position:static;height:42px;font-size:16px;padding:0 18px}
+.ov .r{display:flex;gap:10px;justify-content:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <button class="btn" id="home" style="left:20px;top:14px;width:120px;height:40px;background:#8e7bff;font-size:15px">◀ Spielewelt</button>
+  <button class="btn" id="mine" style="left:150px;top:14px;width:160px;height:40px;background:#ffb04a;font-size:15px">📒 Meine Hüllen</button>
+  <div class="steps" id="steps"></div>
+  <div id="panel">
+    <div class="pg" id="pg0"><h3>Welche Hülle möchtest du?</h3><div class="row" id="shapes"></div></div>
+    <div class="pg" id="pg1"><h3>Grundfarbe aussuchen</h3><div class="row" id="solids"></div><div class="lbl">Farbverläufe</div><div class="row" id="grads"></div></div>
+    <div class="pg" id="pg2"><div class="row" id="tools"></div><div class="lbl">Farbe</div><div class="row" id="pcols"></div><div class="lbl">Dicke</div><div class="row" id="sizes"></div></div>
+    <div class="pg" id="pg3"><h3>Glitzer – mit dem Finger über die Hülle streuen</h3><div class="lbl">Form</div><div class="row" id="gshapes"></div><div class="lbl">Farben</div><div class="row" id="gcols"></div></div>
+    <div class="pg" id="pg4"><h3>Sticker antippen – dann auf der Hülle verschieben</h3><div class="row" id="stks"></div><div class="lbl">Größer/kleiner: Ecke ↘ ziehen · Drehen: ⟳ ziehen · Weg: ✕</div></div>
+    <div class="pg" id="pg5"><div class="lbl">Perlenrand</div><div class="row" id="pearls"></div><div class="lbl">Kette</div><div class="row" id="chains"></div><div class="lbl">Anhänger</div><div class="row" id="charms"></div></div>
+    <div class="pg" id="pg6"><h3>Fertig! Sieht toll aus! ✨</h3><div style="font-size:14px;margin-bottom:14px">Du kannst die Hülle in deine Sammlung legen und dann eine neue machen.</div>
+      <div class="row"><button class="btn" id="save" style="position:static;width:220px;height:46px;background:#3fc77a;font-size:17px">📒 In meine Sammlung</button><button class="btn" id="fresh" style="position:static;width:180px;height:46px;background:#ff8fc8;font-size:17px">✨ Neue Hülle</button></div>
+      <div id="saved" style="margin-top:14px;font-weight:bold;color:#2f8f4a;font-size:15px"></div></div>
+  </div>
+  <button class="btn" id="undo" style="left:330px;top:320px;width:130px;height:40px;background:#c9a8ff;font-size:15px">↶ Rückgängig</button>
+  <button class="btn" id="back" style="left:470px;top:320px;width:110px;height:40px;background:#b9a8d8;font-size:15px">◀ Zurück</button>
+  <button class="btn" id="next" style="left:640px;top:320px;width:146px;height:40px;background:#3fc77a;font-size:16px">Weiter ▶</button>
+  <div class="ov" id="o-coll"><div class="box"><h2>Meine Hüllen</h2><div id="coll"></div><div class="r"><button class="btn" id="c-close" style="background:#8e7bff">Schließen</button></div></div></div>
+  <div class="ov" id="o-big"><div class="box"><img id="bigimg" style="height:250px;display:block;margin:auto"><div class="r"><button class="btn" id="b-del" style="background:#ff6b6b">🗑 Löschen</button><button class="btn" id="b-close" style="background:#8e7bff">Schließen</button></div></div></div>
+</div>
+<script src="squishy-art.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let K = 1;
+function fit() { K = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${K}) translate(-50%,-50%)`; }
+addEventListener("resize", fit); fit();
+const D = 2.5, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d"); c.scale(D, D);
+function hi(el, w, h) { el.width = w * D; el.height = h * D; const g = el.getContext("2d"); g.scale(D, D); return g; }
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .2, slide = 0, when = 0) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const click = () => tone(660, .06, "triangle", .1);
+const pop = () => { tone(400, .12, "sine", .2, 400); };
+const sparkle = () => tone(1200 + Math.random() * 800, .08, "triangle", .05);
+
+// ---------- Hülle
+const HX = 95, HY = 88, HW = 140, HH = 258, HR = 28;
+const LX = HX - 12, LY = HY - 40, LW = HW + 24, LH = HH + 52; // Mal-Ebene
+function casePath(shape, x = HX, y = HY, w = HW, h = HH, r = HR) {
+  const p = new Path2D(); p.roundRect(x, y, w, h, r); const k = w / HW;
+  if (shape === "katze") {
+    const e = new Path2D(); e.moveTo(x + 16 * k, y + 10 * k); e.lineTo(x + 30 * k, y - 26 * k); e.lineTo(x + 58 * k, y + 4 * k); e.closePath(); p.addPath(e);
+    const f = new Path2D(); f.moveTo(x + w - 58 * k, y + 4 * k); f.lineTo(x + w - 30 * k, y - 26 * k); f.lineTo(x + w - 16 * k, y + 10 * k); f.closePath(); p.addPath(f);
+  } else if (shape === "hase") {
+    for (const [ex, a] of [[x + 38 * k, -.18], [x + w - 38 * k, .18]]) { const e = new Path2D(); e.ellipse(ex, y - 6 * k, 13 * k, 32 * k, a, 0, Math.PI * 2); p.addPath(e); }
+  } else if (shape === "baer") {
+    for (const ex of [x + 26 * k, x + w - 26 * k]) { const e = new Path2D(); e.arc(ex, y + 6 * k, 21 * k, 0, Math.PI * 2); p.addPath(e); }
+  }
+  return p;
+}
+const SHAPES = [["rund", "Klassisch"], ["katze", "Katzenohren"], ["hase", "Hasenohren"], ["baer", "Bärenohren"]];
+const SOLIDS = ["#ffffff", "#ffb3d9", "#ff5fa8", "#ff4d6d", "#ffa94d", "#ffe066", "#a8f0a0", "#7fe3c8", "#8fd0ff", "#6b8bff", "#c9a8ff", "#3a2a4a", "clear"];
+const GRADS = [["#ffb3d9", "#d9b3ff", "#b3e0ff"], ["#ffd23a", "#ff8a5a", "#ff4f9a"], ["#7fe3ff", "#3f8fff", "#6b4bff"], ["#e8fff4", "#8fe3c0"], ["#ffd1ea", "#fff1b3", "#c8f0ff", "#e2c8ff"], ["#1a1550", "#5a2fa8", "#ff5fc8"], ["#ff4d6d", "#ffa94d", "#ffe066", "#5fd96a", "#3fb6ff", "#9a6bff"]];
+function baseFill(g, base, x, y, w, h) {
+  if (base === "clear") { g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x, y - 40, w, h + 80); g.fillStyle = "rgba(255,255,255,.45)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + i * 50 - 20, y + h); g.lineTo(x + i * 50 + 10, y + h); g.lineTo(x + i * 50 + 110, y - 40); g.lineTo(x + i * 50 + 90, y - 40); g.fill(); } return; }
+  if (Array.isArray(base)) g.fillStyle = lin(g, x, y, x + w, y + h, base); else g.fillStyle = base;
+  g.fillRect(x - 5, y - 45, w + 10, h + 90);
+}
+
+// ---------- Sticker
+const RB = ["#ff4d6d", "#ff9f3a", "#ffe23a", "#5fd96a", "#3fb6ff", "#9a6bff"];
+const STK = [
+  g => { g.fillStyle = "#ff4f7a"; heart(g, 0, 2, 17); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(-7, -5, 4, 2.5, -.6, 0, 7); g.fill(); },
+  g => { g.fillStyle = "#ffd23a"; star(g, 0, 0, 20); face(g, 0, 3, 9, "happy"); },
+  g => { RB.forEach((q, i) => { g.strokeStyle = q; g.lineWidth = 3.6; g.beginPath(); g.arc(0, 8, 20 - i * 3.4, Math.PI, 0); g.stroke(); }); g.fillStyle = "#fff"; g.beginPath(); g.arc(-16, 9, 6, 0, 7); g.arc(16, 9, 6, 0, 7); g.fill(); },
+  g => { g.fillStyle = "#ffe9a8"; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(k * 6, -10); g.lineTo(k * 14, -20); g.lineTo(k * 16, -5); g.fill(); } g.beginPath(); g.arc(0, 2, 16, 0, 7); g.fill(); face(g, 0, 3, 15, "happy", true); },
+  g => { dumpling(g, 0, 14, 22, { dough: "rainbow", face: "happy" }); },
+  g => { squishy(g, 0, 0, 4, 18); },
+  g => { g.fillStyle = "#ff3d5e"; g.beginPath(); g.moveTo(0, 18); g.bezierCurveTo(-21, 4, -16, -13, 0, -9); g.bezierCurveTo(16, -13, 21, 4, 0, 18); g.fill(); g.fillStyle = "#ffe9a0"; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(((i * 37) % 14) - 7, ((i * 23) % 14) - 3, 1.3, 0, 7); g.fill(); } g.fillStyle = "#3fae4a"; for (let i = -1; i <= 1; i++) { g.beginPath(); g.ellipse(i * 5, -11, 3, 6, i * .6, 0, 7); g.fill(); } },
+  g => { g.fillStyle = "#ffffff"; g.beginPath(); g.arc(-9, 4, 10, 0, 7); g.arc(3, -3, 12, 0, 7); g.arc(13, 5, 9, 0, 7); g.rect(-9, 4, 22, 10); g.fill(); g.strokeStyle = "#bfe0ff"; g.lineWidth = 2; g.stroke(); face(g, 2, 4, 8, "happy"); },
+  g => { g.fillStyle = "#9a6bff"; g.beginPath(); g.moveTo(0, -20); g.lineTo(11, -4); g.lineTo(0, 20); g.lineTo(-11, -4); g.closePath(); g.fill(); g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.moveTo(0, -20); g.lineTo(11, -4); g.lineTo(0, -4); g.fill(); },
+  g => { for (let i = 0; i < 5; i++) { const a = i * 1.256 - 1.57; g.fillStyle = "#ff7ab0"; g.beginPath(); g.arc(Math.cos(a) * 10, Math.sin(a) * 10, 8, 0, 7); g.fill(); } g.fillStyle = "#ffe23a"; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); },
+  g => { g.fillStyle = "#ffd23a"; g.beginPath(); g.moveTo(-16, 8); g.lineTo(-18, -10); g.lineTo(-8, -1); g.lineTo(0, -14); g.lineTo(8, -1); g.lineTo(18, -10); g.lineTo(16, 8); g.closePath(); g.fill(); g.fillStyle = "#ff5fa8"; g.beginPath(); g.arc(0, 2, 3, 0, 7); g.fill(); g.fillStyle = "#3fb6ff"; g.beginPath(); g.arc(-9, 3, 2.4, 0, 7); g.arc(9, 3, 2.4, 0, 7); g.fill(); },
+  g => { for (const k of [-1, 1]) { g.fillStyle = "#c98bff"; g.beginPath(); g.ellipse(k * 10, -6, 10, 9, k * .5, 0, 7); g.fill(); g.fillStyle = "#ff9be0"; g.beginPath(); g.ellipse(k * 8, 8, 7, 6, -k * .5, 0, 7); g.fill(); } g.fillStyle = "#5a2a66"; g.beginPath(); g.ellipse(0, 0, 2.5, 13, 0, 0, 7); g.fill(); },
+  g => { g.fillStyle = "#ffe066"; g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fill(); g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(8, -6, 15, 0, 7); g.fill(); g.globalCompositeOperation = "source-over"; g.fillStyle = "#fff"; star(g, 12, 8, 4); },
+  g => { g.fillStyle = "#e8b06a"; g.beginPath(); g.moveTo(-10, 0); g.lineTo(0, 20); g.lineTo(10, 0); g.fill(); g.fillStyle = "#ffb3d1"; g.beginPath(); g.arc(-5, -4, 8, 0, 7); g.arc(5, -4, 8, 0, 7); g.arc(0, -12, 8, 0, 7); g.fill(); g.fillStyle = "#ff3d5e"; g.beginPath(); g.arc(0, -20, 3, 0, 7); g.fill(); },
+  g => { g.fillStyle = "#ff5fa8"; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(k * 18, -10); g.lineTo(k * 18, 10); g.closePath(); g.fill(); } g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.moveTo(0, 0); g.lineTo(-18, -10); g.lineTo(-14, -2); g.fill(); },
+  g => { g.fillStyle = "#7fd3ff"; g.beginPath(); g.ellipse(-3, 3, 16, 11, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(10, 2); g.lineTo(21, -7); g.lineTo(21, 11); g.fill(); face(g, -6, 3, 9, "happy"); },
+  g => { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(0, 4, 13, 14, 0, 0, 7); g.fill(); g.fillStyle = "#ffd23a"; g.beginPath(); g.moveTo(-3, -9); g.lineTo(0, -24); g.lineTo(3, -9); g.fill(); g.fillStyle = "#ff9be0"; g.beginPath(); g.ellipse(-10, -6, 4, 7, -.5, 0, 7); g.fill(); g.fillStyle = "#c9a8ff"; g.beginPath(); g.ellipse(10, -6, 4, 7, .5, 0, 7); g.fill(); face(g, 0, 6, 10, "happy", true); },
+  g => { g.fillStyle = "#ff5fa8"; g.font = "bold 17px Arial Black, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("I♥U", 0, 1); },
+];
+const SPR = []; // Sticker mit weißem Rand (Bild 56x56)
+function sprite(k) {
+  if (SPR[k]) return SPR[k];
+  const a = document.createElement("canvas"), g = hi(a, 56, 56); g.translate(28, 28); STK[k](g);
+  const b = document.createElement("canvas"), h = hi(b, 56, 56); h.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < 16; i++) { const t = i / 16 * Math.PI * 2; h.drawImage(a, Math.cos(t) * 3 * D, Math.sin(t) * 3 * D); }
+  h.globalCompositeOperation = "source-in"; h.fillStyle = "#fff"; h.fillRect(0, 0, b.width, b.height);
+  h.globalCompositeOperation = "source-over"; h.drawImage(a, 0, 0); SPR[k] = b; return b;
+}
+
+// ---------- Zustand
+const layer = document.createElement("canvas"); const L = hi(layer, LW, LH); L.translate(-LX, -LY);
+let S = { shape: "rund", base: GRADS[0], stickers: [], pearl: "", chain: "", charm: "" };
+let step = 0, tool = "pinsel", pcol = "#ffffff", psize = 2, gshape = "mix", gcol = 0, selSt = -1;
+const GCOLS = [["#ffffff", "#ffe46a", "#ff8fd0"], ["#ffd23a", "#ffe9a0", "#fff"], ["#c9a8ff", "#8fd0ff", "#fff"], ["#ff5fa8", "#ff4d6d", "#ffb3d9"], RB];
+const PCOLS = ["#ffffff", "#3a2a4a", "#ff4d6d", "#ff5fa8", "#ffa94d", "#ffe066", "#5fd96a", "#3fb6ff", "#6b8bff", "#9a6bff", "#8a5a3a", "#ffd1ea"];
+let undoStack = [];
+function snap() { undoStack.push({ img: L.getImageData(0, 0, layer.width, layer.height), S: JSON.parse(JSON.stringify(S)) }); if (undoStack.length > 15) undoStack.shift(); }
+function undo() { const u = undoStack.pop(); if (!u) return; L.putImageData(u.img, 0, 0); S = u.S; selSt = -1; click(); refreshSel(); }
+
+// ---------- Zeichnen
+function drawCase(g, sel) {
+  const p = casePath(S.shape);
+  g.save(); g.shadowColor = "rgba(80,30,100,.35)"; g.shadowBlur = 16; g.shadowOffsetY = 8; g.fillStyle = S.base === "clear" ? "rgba(255,255,255,.5)" : "#fff"; g.fill(p); g.restore();
+  g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 8; g.stroke(p);
+  g.save(); g.clip(p); baseFill(g, S.base, HX, HY, HW, HH);
+  g.drawImage(layer, LX, LY, LW, LH);
+  S.stickers.forEach(s => { g.save(); g.translate(s.x, s.y); g.rotate(s.r); g.scale(s.s, s.s); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 4; g.shadowOffsetY = 2; g.drawImage(sprite(s.k), -28, -28, 56, 56); g.restore(); });
+  g.restore();
+  // Kamera
+  g.save(); g.shadowColor = "rgba(0,0,0,.3)"; g.shadowBlur = 4; rrp(g, HX + 12, HY + 12, 56, 62, 16); g.fillStyle = "#2b2235"; g.fill(); g.restore();
+  for (const [x, y] of [[HX + 28, HY + 30], [HX + 28, HY + 56], [HX + 52, HY + 43]]) { g.fillStyle = "#111"; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.fillStyle = "#3a4a7a"; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.arc(x - 2, y - 2, 1.6, 0, 7); g.fill(); }
+  g.fillStyle = "#fff8c8"; g.beginPath(); g.arc(HX + 52, HY + 62, 3, 0, 7); g.fill();
+  // Perlen
+  if (S.pearl) { const pc = S.pearl; const dot = (x, y) => { const gr = g.createRadialGradient(x - 1.5, y - 1.5, .5, x, y, 5); gr.addColorStop(0, "#fff"); gr.addColorStop(1, pc); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill(); };
+    for (let i = 0; i < 14; i++) { const y = HY + 30 + i * 15.5; dot(HX - 1, y); dot(HX + HW + 1, y); } for (let i = 0; i < 6; i++) dot(HX + 32 + i * 15.5, HY + HH + 1); }
+  // Kette + Anhänger
+  if (S.chain) {
+    const n = 9; for (let i = 0; i < n; i++) { const x = HX + HW - 4 + i * 4.5, y = HY + HH - 104 + i * 6.5;
+      if (S.chain === "regenbogen") { g.fillStyle = RB[i % 6]; g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.arc(x - 1, y - 1, 1, 0, 7); g.fill(); }
+      else { g.strokeStyle = S.chain === "gold" ? "#e0b84a" : "#c8ccd8"; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 3, 2, i % 2 ? .8 : -.6, 0, 7); g.stroke(); } }
+    const cx = HX + HW + 38, cy = HY + HH - 38;
+    if (S.charm) { g.save(); g.translate(cx, cy); g.scale(.62, .62); g.drawImage(sprite(+S.charm), -28, -28, 56, 56); g.restore(); }
+  }
+  // Auswahl
+  if (sel && selSt >= 0 && S.stickers[selSt]) {
+    const s = S.stickers[selSt], h = 24 * s.s;
+    g.save(); g.translate(s.x, s.y); g.rotate(s.r); g.strokeStyle = "#3f8fff"; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(-h, -h, h * 2, h * 2); g.setLineDash([]);
+    for (const [x, y, t] of [[h, h, "↘"], [h, -h, "⟳"], [-h, -h, "✕"]]) { g.fillStyle = "#fff"; g.strokeStyle = "#3f8fff"; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.stroke(); g.fillStyle = t === "✕" ? "#ff4d6d" : "#3f8fff"; g.font = "bold 12px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, y + 1); }
+    g.restore();
+  }
+}
+const bg = document.createElement("canvas");
+(function () { const g = hi(bg, 800, 370); g.fillStyle = lin(g, 0, 0, 800, 370, ["#ffd9ef", "#e4d8ff", "#d4f0ff"]); g.fillRect(0, 0, 800, 370); g.fillStyle = "rgba(255,255,255,.4)"; for (let i = 0; i < 24; i++) { g.beginPath(); g.arc((i * 131) % 800, (i * 67) % 370, 3 + (i % 5) * 3, 0, 7); g.fill(); } g.fillStyle = "rgba(255,255,255,.55)"; rrp(g, 20, 64, 290, 296, 24); g.fill(); })();
+let fx = [], time = 0;
+function draw() {
+  c.drawImage(bg, 0, 0, 800, 370);
+  drawCase(c, step === 4);
+  for (const f of fx) { f.t -= 1 / 60; c.globalAlpha = Math.max(0, f.t); c.fillStyle = f.col; star(c, f.x, f.y - (1 - f.t) * 30, 5); }
+  c.globalAlpha = 1; fx = fx.filter(f => f.t > 0);
+  requestAnimationFrame(draw);
+}
+
+// ---------- Malen / Glitzer
+let stroke = null;
+function hsl(h) { return `hsl(${h % 360},95%,62%)`; }
+function paintAt(x, y, px, py) {
+  const w = [3, 6, 12][psize];
+  if (tool === "radierer") { L.save(); L.globalCompositeOperation = "destination-out"; L.lineCap = "round"; L.lineWidth = w * 1.6; L.beginPath(); L.moveTo(px, py); L.lineTo(x, y); L.stroke(); L.restore(); return; }
+  if (tool === "spray") { for (let i = 0; i < w * 2; i++) { const a = Math.random() * 7, r = Math.random() * w * 2.2; L.fillStyle = pcol; L.globalAlpha = .7; L.beginPath(); L.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, .8 + Math.random(), 0, 7); L.fill(); } L.globalAlpha = 1; return; }
+  L.lineCap = "round"; L.lineJoin = "round";
+  if (tool === "regenbogen") { stroke.h += Math.hypot(x - px, y - py) * 2; L.strokeStyle = hsl(stroke.h); L.lineWidth = w * 1.3; }
+  else if (tool === "stift") { L.strokeStyle = pcol; L.lineWidth = Math.max(1.5, w * .4); }
+  else { L.strokeStyle = pcol; L.lineWidth = w * 1.2; }
+  L.beginPath(); L.moveTo(px, py); L.lineTo(x, y); L.stroke();
+}
+function glitterAt(x, y) {
+  const cols = GCOLS[gcol];
+  for (let i = 0; i < 3; i++) {
+    const a = Math.random() * 7, r = Math.random() * 12, gx = x + Math.cos(a) * r, gy = y + Math.sin(a) * r, sz = 1.5 + Math.random() * 3;
+    const sh = gshape === "mix" ? ["star", "heart", "pearl", "dot"][Math.floor(Math.random() * 4)] : gshape;
+    L.save(); L.translate(gx, gy); L.rotate(Math.random() * 7); L.fillStyle = cols[Math.floor(Math.random() * cols.length)];
+    if (sh === "star") star(L, 0, 0, sz * 1.4); else if (sh === "heart") heart(L, 0, 0, sz * 1.2);
+    else if (sh === "pearl") { const gr = L.createRadialGradient(-sz * .3, -sz * .3, .2, 0, 0, sz); gr.addColorStop(0, "#fff"); gr.addColorStop(1, L.fillStyle); L.fillStyle = gr; L.beginPath(); L.arc(0, 0, sz, 0, 7); L.fill(); }
+    else { L.beginPath(); L.arc(0, 0, sz * .5, 0, 7); L.fill(); }
+    L.restore();
+  }
+  if (Math.random() < .3) sparkle();
+}
+
+// ---------- Eingabe
+function toStage(e) { const r = $("stage").getBoundingClientRect(), k = r.width / 800; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+function inArea(x, y) { return x > LX - 10 && x < LX + LW + 10 && y > LY - 10 && y < LY + LH + 10; }
+function local(s, x, y) { const dx = x - s.x, dy = y - s.y, cs = Math.cos(-s.r), sn = Math.sin(-s.r); return [dx * cs - dy * sn, dx * sn + dy * cs]; }
+let drag = null;
+$("c").addEventListener("pointerdown", e => {
+  audio(); const [x, y] = toStage(e);
+  if (step === 2 || step === 3) {
+    if (!inArea(x, y)) return; snap(); stroke = { x, y, h: Math.random() * 360 };
+    if (step === 2) paintAt(x, y, x, y); else glitterAt(x, y);
+    return;
+  }
+  if (step === 4) {
+    if (selSt >= 0 && S.stickers[selSt]) {
+      const s = S.stickers[selSt], h = 24 * s.s, [lx, ly] = local(s, x, y);
+      if (Math.hypot(lx + h, ly + h) < 16) { snap(); S.stickers.splice(selSt, 1); selSt = -1; tone(300, .15, "sine", .15, -150); return; }
+      if (Math.hypot(lx - h, ly - h) < 16) { snap(); drag = { mode: "size", s }; return; }
+      if (Math.hypot(lx - h, ly + h) < 16) { snap(); drag = { mode: "rot", s, a0: Math.atan2(y - s.y, x - s.x) - s.r }; return; }
+    }
+    for (let i = S.stickers.length - 1; i >= 0; i--) { const s = S.stickers[i], [lx, ly] = local(s, x, y), h = 24 * s.s; if (Math.abs(lx) < h && Math.abs(ly) < h) { selSt = i; S.stickers.push(S.stickers.splice(i, 1)[0]); selSt = S.stickers.length - 1; snap(); drag = { mode: "move", s: S.stickers[selSt], ox: x - s.x, oy: y - s.y }; click(); return; } }
+    selSt = -1;
+  }
+});
+addEventListener("pointermove", e => {
+  const [x, y] = toStage(e);
+  if (stroke) { if (step === 2) paintAt(x, y, stroke.x, stroke.y); else if (Math.hypot(x - stroke.x, y - stroke.y) > 5) glitterAt(x, y); else return; stroke.x = x; stroke.y = y; return; }
+  if (drag) { const s = drag.s;
+    if (drag.mode === "move") { s.x = Math.max(HX, Math.min(HX + HW, x - drag.ox)); s.y = Math.max(HY - 20, Math.min(HY + HH, y - drag.oy)); }
+    else if (drag.mode === "size") { s.s = Math.max(.4, Math.min(3, Math.hypot(x - s.x, y - s.y) / (24 * Math.SQRT2))); }
+    else { s.r = Math.atan2(y - s.y, x - s.x) - drag.a0; } }
+});
+addEventListener("pointerup", () => { stroke = null; drag = null; });
+addEventListener("pointercancel", () => { stroke = null; drag = null; });
+
+// ---------- Oberfläche
+const STEPS = [["📱", "Hülle"], ["🎨", "Farbe"], ["🖌️", "Malen"], ["✨", "Glitzer"], ["⭐", "Sticker"], ["📿", "Extras"], ["✅", "Fertig"]];
+function goStep(n) {
+  step = Math.max(0, Math.min(6, n)); selSt = -1;
+  $("steps").innerHTML = ""; STEPS.forEach(([i, t], k) => { const d = document.createElement("div"); d.className = "st" + (k === step ? " on" : k < step ? " done" : ""); d.innerHTML = `<b>${i}</b>${t}`; d.onclick = () => { click(); goStep(k); }; $("steps").append(d); });
+  for (let k = 0; k < 7; k++) $("pg" + k).classList.toggle("on", k === step);
+  $("next").style.visibility = step === 6 ? "hidden" : "visible"; $("back").style.visibility = step === 0 ? "hidden" : "visible";
+  if (step === 6) { $("saved").textContent = ""; for (let i = 0; i < 20; i++) fx.push({ x: HX + Math.random() * HW, y: HY + Math.random() * HH, t: 1 + Math.random(), col: ["#ff5fa8", "#ffd23a", "#3fb6ff", "#fff"][i % 4] }); [523, 659, 784].forEach((f, i) => tone(f, .2, "triangle", .14, 0, i * .12)); }
+  refreshSel(); saveDraft();
+}
+function mk(tag, cls, parent, onclick) { const d = document.createElement(tag); if (cls) d.className = cls; parent.append(d); if (onclick) d.onclick = () => { audio(); click(); onclick(); refreshSel(); }; return d; }
+function buildUI() {
+  SHAPES.forEach(([k, n]) => { const d = mk("div", "card", $("shapes"), () => { snap(); S.shape = k; }); d.dataset.v = k; const cvs = document.createElement("canvas"); d.append(cvs); const g = hi(cvs, 70, 92); const p = casePath(k, 14, 22, 42, 66, 10); g.fillStyle = "#c9a8ff"; g.fill(p); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(p); g.fillStyle = "#2b2235"; rrp(g, 18, 26, 16, 18, 5); g.fill(); d.append(n); });
+  SOLIDS.forEach(col => { const d = mk("div", "sw", $("solids"), () => { snap(); S.base = col; }); d.dataset.v = col; d.style.background = col === "clear" ? "repeating-linear-gradient(45deg,#fff,#fff 4px,#e6e0f0 4px,#e6e0f0 8px)" : col; if (col === "clear") d.title = "durchsichtig"; });
+  GRADS.forEach((gr, i) => { const d = mk("div", "grad", $("grads"), () => { snap(); S.base = gr; }); d.dataset.v = JSON.stringify(gr); d.style.background = `linear-gradient(135deg,${gr.join(",")})`; });
+  [["pinsel", "🖌️", "Pinsel"], ["stift", "✏️", "Stift"], ["spray", "💨", "Sprühen"], ["regenbogen", "🌈", "Regenbogen"], ["radierer", "🧽", "Radierer"]].forEach(([k, i, n]) => { const d = mk("div", "tool", $("tools"), () => { tool = k; }); d.dataset.v = k; d.innerHTML = `<b>${i}</b>${n}`; });
+  PCOLS.forEach(col => { const d = mk("div", "sw", $("pcols"), () => { pcol = col; if (tool === "regenbogen" || tool === "radierer") tool = "pinsel"; }); d.dataset.v = col; d.style.background = col; });
+  [0, 1, 2].forEach(k => { const d = mk("div", "sz", $("sizes"), () => { psize = k; }); d.dataset.v = k; d.innerHTML = `<i style="width:${[6, 12, 22][k]}px;height:${[6, 12, 22][k]}px"></i>`; });
+  [["mix", "✨ Mix"], ["star", "⭐ Sterne"], ["heart", "💗 Herzen"], ["pearl", "⚪ Perlen"], ["dot", "· Punkte"]].forEach(([k, n]) => { const d = mk("div", "tool", $("gshapes"), () => { gshape = k; }); d.dataset.v = k; d.style.width = "78px"; d.style.height = "40px"; d.style.fontSize = "13px"; d.textContent = n; });
+  GCOLS.forEach((cols, i) => { const d = mk("div", "grad", $("gcols"), () => { gcol = i; }); d.dataset.v = i; d.style.background = `linear-gradient(135deg,${cols.join(",")})`; });
+  STK.forEach((f, k) => { const cvs = document.createElement("canvas"); cvs.className = "stk"; $("stks").append(cvs); const g = hi(cvs, 50, 50); g.drawImage(sprite(k), 0, 0, 50, 50);
+    cvs.onclick = () => { audio(); pop(); snap(); S.stickers.push({ k, x: HX + HW / 2 + (Math.random() - .5) * 40, y: HY + HH / 2 + (Math.random() - .5) * 60, s: 1, r: (Math.random() - .5) * .5 }); selSt = S.stickers.length - 1; }; });
+  [["", "keine"], ["#ffffff", ""], ["#ffd1ea", ""], ["#e2c8ff", ""], ["#ffe9a0", ""], ["#bfe9ff", ""]].forEach(([col, n]) => { const d = mk("div", col ? "sw" : "tool", $("pearls"), () => { snap(); S.pearl = col; }); d.dataset.v = col; if (col) d.style.background = `radial-gradient(circle at 35% 35%,#fff,${col})`; else { d.textContent = "keine"; d.style.width = "56px"; d.style.height = "34px"; } });
+  [["", "keine"], ["gold", "Gold"], ["silber", "Silber"], ["regenbogen", "Perlen"]].forEach(([k, n]) => { const d = mk("div", "tool", $("chains"), () => { snap(); S.chain = k; if (k && !S.charm) S.charm = "0"; }); d.dataset.v = k; d.textContent = n; d.style.width = "72px"; d.style.height = "34px"; });
+  [["", null], ["0", 0], ["1", 1], ["6", 6], ["4", 4], ["10", 10], ["16", 16]].forEach(([v, k]) => { const d = k === null ? mk("div", "tool", $("charms"), () => { snap(); S.charm = ""; }) : mk("canvas", "stk", $("charms"), () => { snap(); S.charm = v; if (!S.chain) S.chain = "gold"; }); d.dataset.v = v; if (k === null) { d.textContent = "keiner"; d.style.width = "56px"; d.style.height = "40px"; } else { d.style.width = "40px"; d.style.height = "40px"; const g = hi(d, 40, 40); g.drawImage(sprite(k), 0, 0, 40, 40); } });
+}
+function refreshSel() {
+  const mark = (id, v) => { for (const el of $(id).children) el.classList.toggle("sel", el.dataset.v === String(v)); };
+  mark("shapes", S.shape); mark("solids", S.base); mark("grads", JSON.stringify(S.base)); mark("tools", tool); mark("pcols", pcol); mark("sizes", psize); mark("gshapes", gshape); mark("gcols", gcol); mark("pearls", S.pearl); mark("chains", S.chain); mark("charms", S.charm);
+}
+
+// ---------- Sammlung
+function loadColl() { try { return JSON.parse(localStorage.getItem("huellen") || "[]"); } catch (e) { return []; } }
+function thumb() {
+  const cvs = document.createElement("canvas"), sc = 1.5; cvs.width = (LW + 60) * sc; cvs.height = (LH + 30) * sc; const g = cvs.getContext("2d");
+  g.scale(sc, sc); g.translate(-LX + 6, -LY + 4); const s = selSt; selSt = -1; drawCase(g, false); selSt = s; return cvs.toDataURL("image/png");
+}
+$("save").onclick = () => {
+  audio(); const list = loadColl(); list.unshift(thumb());
+  while (list.length) { try { localStorage.setItem("huellen", JSON.stringify(list.slice(0, 30))); break; } catch (e) { list.pop(); } }
+  $("saved").textContent = "✔ Gespeichert! Du hast jetzt " + Math.min(30, list.length) + " Hülle" + (list.length === 1 ? "" : "n") + "."; [784, 988, 1175].forEach((f, i) => tone(f, .15, "triangle", .14, 0, i * .1));
+};
+function resetCase() { L.clearRect(LX, LY, LW, LH); S = { shape: "rund", base: GRADS[0], stickers: [], pearl: "", chain: "", charm: "" }; undoStack = []; goStep(0); }
+$("fresh").onclick = () => { audio(); click(); resetCase(); };
+let bigIdx = -1;
+function showColl() {
+  const list = loadColl(), box = $("coll"); box.innerHTML = "";
+  if (!list.length) box.innerHTML = "<div style='padding:30px;font-size:16px'>Noch keine Hüllen. Mach deine erste und tippe bei „Fertig“ auf „In meine Sammlung“!</div>";
+  list.forEach((src, i) => { const im = document.createElement("img"); im.src = src; im.onclick = () => { bigIdx = i; $("bigimg").src = src; $("o-big").style.display = "flex"; }; box.append(im); });
+  $("o-coll").style.display = "flex";
+}
+$("mine").onclick = () => { audio(); click(); showColl(); };
+$("c-close").onclick = () => { $("o-coll").style.display = "none"; };
+$("b-close").onclick = () => { $("o-big").style.display = "none"; };
+$("b-del").onclick = () => { const list = loadColl(); list.splice(bigIdx, 1); try { localStorage.setItem("huellen", JSON.stringify(list)); } catch (e) { } $("o-big").style.display = "none"; showColl(); };
+
+// ---------- Entwurf merken
+function saveDraft() { try { localStorage.setItem("huelle-entwurf", JSON.stringify({ S, step, img: layer.toDataURL("image/png") })); } catch (e) { } }
+function loadDraft() {
+  let d = null; try { d = JSON.parse(localStorage.getItem("huelle-entwurf") || "null"); } catch (e) { }
+  if (!d || !d.S) { goStep(0); return; }
+  S = d.S; const im = new Image(); im.onload = () => { L.drawImage(im, LX, LY, LW, LH); }; im.src = d.img; goStep(d.step || 0);
+}
+function home() { saveDraft(); location.href = "index.html"; }
+$("home").onclick = home;
+$("next").onclick = () => { audio(); click(); goStep(step + 1); };
+$("back").onclick = () => { audio(); click(); goStep(step - 1); };
+$("undo").onclick = () => { audio(); undo(); };
+addEventListener("pagehide", saveDraft);
+window.pjPause = saveDraft;
+window.pjBack = function () {
+  if ($("o-big").style.display === "flex") { $("o-big").style.display = "none"; return true; }
+  if ($("o-coll").style.display === "flex") { $("o-coll").style.display = "none"; return true; }
+  home(); return true;
+};
+buildUI(); loadDraft(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
