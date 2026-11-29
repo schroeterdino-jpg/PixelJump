@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pixel Jump</title>
+<style>
+@font-face{font-family:Px;src:local("Courier New")}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;color:#fff}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:none;align-items:center;gap:14px;padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));font-weight:bold;font-size:20px;text-shadow:2px 2px 0 #000;pointer-events:none}
+#hud .sp{flex:1}
+#hud .lv{font-size:15px;opacity:.9}
+.hearts span{display:inline-block;width:22px;height:20px;margin-right:3px;background:#e33;clip-path:polygon(50% 100%,0 40%,0 15%,15% 0,35% 0,50% 15%,65% 0,85% 0,100% 15%,100% 40%);filter:drop-shadow(2px 2px 0 #000)}
+.hearts span.off{background:#444}
+.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:#ffd23a;border:3px solid #c98a00;vertical-align:-2px;margin-right:4px}
+#pause{pointer-events:auto;width:44px;height:44px;border-radius:10px;border:3px solid #fff;background:rgba(0,0,0,.35);color:#fff;font-size:18px;font-weight:bold}
+#controls{position:fixed;left:0;right:0;bottom:0;height:46%;display:none;pointer-events:none}
+.pad{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:bold;color:rgba(255,255,255,.9);pointer-events:auto}
+.pad.on{background:rgba(255,255,255,.42)}
+#bl{left:calc(18px + env(safe-area-inset-left))}
+#br{left:calc(118px + env(safe-area-inset-left))}
+#bj{right:calc(22px + env(safe-area-inset-right));width:100px;height:100px;background:rgba(255,90,60,.35);border-color:rgba(255,200,180,.8)}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:rgba(10,12,30,.72)}
+.screen.show{display:flex}
+.title{font-size:56px;font-weight:900;letter-spacing:3px;color:#ffd23a;text-shadow:4px 4px 0 #c0392b,8px 8px 0 #000;line-height:1}
+.sub{font-size:16px;opacity:.85}
+.btn{border:4px solid #000;background:#ffd23a;color:#222;font-weight:900;font-size:22px;padding:12px 30px;border-radius:12px;box-shadow:0 5px 0 #000;font-family:inherit;min-width:200px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
+.btn.sec{background:#7fd3ff}
+.btn.small{font-size:16px;padding:8px 18px;min-width:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+h2{margin:0;font-size:32px;text-shadow:3px 3px 0 #000}
+.worlds{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.world{background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.3);border-radius:14px;padding:10px 12px}
+.world h3{margin:0 0 8px;font-size:17px}
+.lvls{display:flex;gap:8px}
+.lvbtn{width:70px;height:70px;border:4px solid #000;border-radius:12px;background:#fff;color:#222;font-weight:900;font-size:24px;font-family:inherit;box-shadow:0 4px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.lvbtn small{font-size:13px;color:#e6a800;letter-spacing:1px;margin-top:4px}
+.lvbtn.lock{background:#555;color:#999}
+.stars{font-size:46px;letter-spacing:6px;color:#ffd23a;text-shadow:3px 3px 0 #000}
+.stars .off{color:#444}
+#turn{position:fixed;inset:0;z-index:50;background:#0a0c1e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:22px;font-weight:bold;text-align:center;padding:30px}
+#turn .ph{width:60px;height:100px;border:5px solid #ffd23a;border-radius:12px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media (orientation:portrait){#turn{display:flex}}
+#sndbtn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+</style>
+</head>
+<body>
+<div id="turn"><div class="ph"></div>Bitte das Handy quer halten</div>
+<div id="stage"><canvas id="c"></canvas></div>
+
+<div id="hud">
+  <div class="hearts" id="hearts"></div>
+  <div><span class="coin"></span><span id="coins">0</span></div>
+  <div class="lv" id="lvname"></div>
+  <div class="sp"></div>
+  <button id="pause">II</button>
+</div>
+
+<div id="controls">
+  <div class="pad" id="bl">◀</div>
+  <div class="pad" id="br">▶</div>
+  <div class="pad" id="bj">⤒</div>
+</div>
+
+<!-- Titel -->
+<div class="screen show" id="s-title">
+  <div class="title">PIXEL<br>JUMP</div>
+  <div class="sub">Lauf, spring und sammel alle Münzen!</div>
+  <button class="btn" id="t-play">SPIELEN</button>
+  <button class="btn sec small" id="sndbtn">♪ Ton an</button>
+</div>
+
+<!-- Levelauswahl -->
+<div class="screen" id="s-select">
+  <h2>Wähle ein Level</h2>
+  <div class="worlds" id="worlds"></div>
+  <div class="sub" id="totalstars"></div>
+  <button class="btn sec small" id="sel-back">◀ Zurück</button>
+</div>
+
+<!-- Pause -->
+<div class="screen" id="s-pause">
+  <h2>Pause</h2>
+  <button class="btn" id="p-go">WEITER</button>
+  <div class="row">
+    <button class="btn sec small" id="p-restart">Neu starten</button>
+    <button class="btn sec small" id="p-menu">Levelauswahl</button>
+  </div>
+</div>
+
+<!-- Gewonnen -->
+<div class="screen" id="s-win">
+  <h2 id="w-title">Geschafft!</h2>
+  <div class="stars" id="w-stars"></div>
+  <div class="sub" id="w-info"></div>
+  <div class="row">
+    <button class="btn" id="w-next">WEITER ▶</button>
+  </div>
+  <div class="row">
+    <button class="btn sec small" id="w-again">Nochmal</button>
+    <button class="btn sec small" id="w-menu">Levelauswahl</button>
+  </div>
+</div>
+
+<!-- Verloren -->
+<div class="screen" id="s-over">
+  <h2>Oh nein!</h2>
+  <div class="sub">Keine Herzen mehr. Versuch es gleich nochmal!</div>
+  <button class="btn" id="o-again">NOCHMAL</button>
+  <button class="btn sec small" id="o-menu">Levelauswahl</button>
+</div>
+
+<script>
+"use strict";
+// ================= Grundwerte =================
+const T = 16, ROWS = 12, VH = ROWS * T;
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let VW = 320, scale = 2;
+
+const WORLDS = [
+  { name: "Sonnenwiese", sky: ["#5fc8ff", "#b9ecff"], ground: "#8a5a2b", top: "#4cc23a", topDark: "#2f8f22", dark: "#6b4220", hill: "#3fae5a", hill2: "#2d8a45", ice: false, cave: false },
+  { name: "Kristallhöhle", sky: ["#1b1035", "#3a1f5c"], ground: "#5a4a6e", top: "#9b7fd0", topDark: "#6d55a3", dark: "#3e3150", hill: "#2a1b45", hill2: "#3b2860", ice: false, cave: true },
+  { name: "Eisgipfel", sky: ["#8fb8ff", "#e6f2ff"], ground: "#7fa7c9", top: "#ffffff", topDark: "#cfe4f5", dark: "#5e86a8", hill: "#c8dcf2", hill2: "#a9c4e3", ice: true, cave: false }
+];
+const LEVEL_NAMES = ["Erste Schritte", "Hüpf-Hügel", "Schleim-Tal", "Glitzergang", "Fledermaus-Flug", "Stachel-Stollen", "Rutschpartie", "Wolkenbrücke", "Der Gipfel"];
+
+// ================= Level-Bausteine (je 12 Zeilen) =================
+// # Boden  B Stein  ? Münzblock  = Brett (von unten durchspringbar)  S Stacheln
+// o Münze  e Schleim  f Fledermaus  m bewegliche Plattform  h Herz  K Zwischenfahne  F Ziel  P Start
+const CH = {
+start: [
+"........",
+"........",
+"........",
+"........",
+"........",
+"........",
+"........",
+"........",
+"........",
+"..P.....",
+"########",
+"########"],
+flat: [
+"..........",
+"..........",
+"..........",
+"..........",
+"..........",
+"..........",
+"..........",
+"...ooo....",
+"..........",
+"..........",
+"##########",
+"##########"],
+gap: [
+"........",
+"........",
+"........",
+"........",
+"........",
+"........",
+"...oo...",
+"........",
+"........",
+"........",
+"###..###",
+"###..###"],
+slime: [
+"............",
+"............",
+"............",
+"............",
+"....o.o.o...",
+"............",
+"....?B?.....",
+"............",
+"............",
+".......e....",
+"############",
+"############"],
+stairs: [
+"............",
+"............",
+"............",
+"............",
+"........o...",
+"............",
+"........#...",
+".......o##..",
+"......####..",
+".....#####..",
+"############",
+"############"],
+pillars: [
+"..............",
+"..............",
+"..............",
+"..............",
+"...o......o...",
+"..............",
+"..............",
+"...#......#...",
+"...#..e...#...",
+"...#......#...",
+"##############",
+"##############"],
+plat: [
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+".....ooo......",
+"..............",
+"....=====.....",
+"..............",
+"..............",
+"##.........###",
+"##.........###"],
+spikes: [
+"............",
+"............",
+"............",
+"............",
+"............",
+".....ooo....",
+"............",
+"............",
+"............",
+".....SSS....",
+"############",
+"############"],
+blocks: [
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+"....B?B?B.....",
+"..............",
+"..............",
+"....o...o.....",
+"..............",
+"##############",
+"##############"],
+heart: [
+"..........",
+"..........",
+"..........",
+"..........",
+".....h....",
+"..........",
+"....BBB...",
+"..........",
+"..........",
+"..........",
+"##########",
+"##########"],
+bat: [
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+".......f......",
+"..............",
+"...o.o.o.o....",
+"..............",
+"##############",
+"##############"],
+twoslime: [
+"................",
+"................",
+"................",
+"................",
+"................",
+"......ooo.......",
+"................",
+".....=====......",
+"................",
+"...e.......e....",
+"################",
+"################"],
+spikejump: [
+"..............",
+"..............",
+"..............",
+"..............",
+"......o.......",
+"..............",
+"......B.......",
+"..............",
+"..............",
+"..SS.....SS...",
+"##############",
+"##############"],
+moving: [
+"................",
+"................",
+"................",
+"................",
+"................",
+"................",
+".......oo.......",
+"................",
+"...m............",
+"................",
+"##............##",
+"##............##"],
+bigplat: [
+"..................",
+"..................",
+"..................",
+"..........ooo.....",
+"..................",
+"..........===.....",
+"..................",
+"....===...........",
+"..................",
+"..................",
+"##..............##",
+"##..............##"],
+tower: [
+"..............",
+"..............",
+"..............",
+"......o.......",
+"..............",
+".....###......",
+".....#.#......",
+"....##.##.....",
+"....#...#.....",
+"....#.e.#.....",
+"##############",
+"##############"],
+check: [
+"......",
+"......",
+"......",
+"......",
+"......",
+"......",
+"......",
+"......",
+"......",
+"..K...",
+"######",
+"######"],
+end: [
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+"..............",
+".......F......",
+"##############",
+"##############"]
+};
+const POOLS = [
+  ["flat", "gap", "slime", "stairs", "pillars", "plat", "spikes", "blocks"],
+  ["gap", "slime", "pillars", "plat", "spikes", "blocks", "bat", "twoslime", "spikejump", "tower"],
+  ["gap", "slime", "plat", "spikes", "bat", "twoslime", "spikejump", "moving", "bigplat", "tower"]
+];
+
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+function buildLevel(idx) {
+  const w = Math.floor(idx / 3), r = rng(idx * 7919 + 13);
+  const pool = POOLS[w], n = 7 + idx;
+  const seq = ["start", "flat"];
+  let last = "";
+  for (let i = 0; i < n; i++) {
+    if (i === Math.floor(n / 2)) seq.push("check");
+    if (i === Math.floor(n / 2) + 1 && idx > 0) seq.push("heart");
+    let c; do { c = pool[Math.floor(r() * pool.length)]; } while (c === last);
+    seq.push(c); last = c;
+    if (r() < 0.25) seq.push("flat");
+  }
+  seq.push("flat", "end");
+  const rows = Array.from({ length: ROWS }, () => "");
+  for (const name of seq) { const ch = CH[name]; for (let y = 0; y < ROWS; y++) rows[y] += ch[y]; }
+  return rows;
+}
+
+// ================= Ton =================
+let AC = null, soundOn = true, musicTimer = null, master = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .5; master.connect(AC.destination); } catch (e) { } }
+  if (AC && AC.state === "suspended") AC.resume();
+}
+function tone(f, d, type = "square", vol = .15, slide = 0, when = 0) {
+  if (!soundOn || !AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02);
+}
+const SFX = {
+  jump: () => tone(300, .16, "square", .12, 400),
+  coin: () => { tone(988, .07, "square", .1); tone(1319, .18, "square", .1, 0, .07); },
+  stomp: () => tone(220, .15, "square", .15, -150),
+  hurt: () => tone(200, .35, "sawtooth", .15, -140),
+  heart: () => [523, 659, 784].forEach((f, i) => tone(f, .12, "triangle", .15, 0, i * .08)),
+  check: () => [392, 523, 659].forEach((f, i) => tone(f, .12, "square", .1, 0, i * .09)),
+  bump: () => tone(140, .08, "square", .12),
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .18, "square", .12, 0, i * .12)),
+  over: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .25, "triangle", .15, 0, i * .2))
+};
+const MELODY = [523, 0, 659, 784, 659, 0, 523, 587, 659, 0, 587, 523, 440, 0, 494, 523, 392, 0, 440, 494, 523, 0, 659, 587, 523, 0, 0, 0, 392, 440, 494, 0];
+const BASS = [131, 131, 165, 165, 110, 110, 98, 98];
+let mStep = 0;
+function startMusic() {
+  stopMusic();
+  musicTimer = setInterval(() => {
+    if (!soundOn || !AC || state !== "play") return;
+    const n = MELODY[mStep % MELODY.length];
+    if (n) tone(n, .14, "square", .035);
+    if (mStep % 4 === 0) tone(BASS[(mStep / 4 | 0) % BASS.length], .3, "triangle", .07);
+    mStep++;
+  }, 150);
+}
+function stopMusic() { if (musicTimer) clearInterval(musicTimer); musicTimer = null; }
+
+// ================= Speicher =================
+let save = { unlocked: 1, stars: {} };
+try { const s = JSON.parse(localStorage.getItem("pixeljump") || "null"); if (s) save = Object.assign(save, s); soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function store() { try { localStorage.setItem("pixeljump", JSON.stringify(save)); localStorage.setItem("pj-sound", soundOn ? "1" : "0"); } catch (e) { } }
+
+// ================= Spielzustand =================
+let state = "title", L = null, levelIdx = 0;
+const keys = { l: false, r: false, j: false };
+let jumpPressed = false;
+
+function solid(c) { return c === "#" || c === "B" || c === "?" || c === "U"; }
+
+function loadLevel(idx) {
+  levelIdx = idx;
+  const rows = buildLevel(idx);
+  const world = WORLDS[Math.floor(idx / 3)];
+  const map = rows.map(r => r.split(""));
+  const lv = { map, w: map[0].length, world, coins: [], enemies: [], plats: [], hearts: [], checks: [], goal: null, start: { x: 32, y: 128 }, particles: [], pops: [], totalCoins: 0, got: 0, hurt: false, time: 0, bumps: [] };
+  const spd = 22 + idx * 3;
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < lv.w; x++) {
+    const c = map[y][x], px = x * T, py = y * T;
+    if ("PeofmhKF".includes(c)) map[y][x] = ".";
+    if (c === "P") lv.start = { x: px + 2, y: py + 2 };
+    else if (c === "o") lv.coins.push({ x: px + 3, y: py + 3, w: 10, h: 10, a: true });
+    else if (c === "e") lv.enemies.push({ k: "slime", x: px + 1, y: py + 6, w: 14, h: 10, vx: -spd, vy: 0, alive: true, t: 0 });
+    else if (c === "f") lv.enemies.push({ k: "bat", x: px, y: py, w: 14, h: 10, ox: px, oy: py, vx: spd * 1.2, alive: true, t: Math.random() * 6 });
+    else if (c === "m") lv.plats.push({ x: px, y: py, w: 48, h: 8, x0: px, x1: px + 9 * T, vx: 28 + idx * 2, dx: 0 });
+    else if (c === "h") lv.hearts.push({ x: px + 2, y: py + 2, w: 12, h: 12, a: true });
+    else if (c === "K") lv.checks.push({ x: px, y: py - 16, w: 12, h: 32, on: false });
+    else if (c === "F") lv.goal = { x: px, y: py - 64, w: 16, h: 80 };
+  }
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < lv.w; x++) if (map[y][x] === "?") lv.totalCoins++;
+  lv.totalCoins += lv.coins.length;
+  lv.player = mkPlayer(lv.start);
+  lv.respawn = { ...lv.start };
+  lv.lives = 3;
+  L = lv;
+  updateHud();
+}
+function mkPlayer(p) { return { x: p.x, y: p.y, w: 11, h: 13, vx: 0, vy: 0, ground: false, face: 1, coyote: 0, buffer: 0, inv: 0, run: 0, onPlat: null, squash: 0 }; }
+
+// ================= Physik =================
+function tileAt(px, py) {
+  const tx = Math.floor(px / T), ty = Math.floor(py / T);
+  if (tx < 0) return "#";
+  if (tx >= L.w || ty < 0 || ty >= ROWS) return ".";
+  return L.map[ty][tx];
+}
+function hits(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+
+function moveX(o, dx) {
+  o.x += dx;
+  const top = o.y + 1, bot = o.y + o.h - 1;
+  if (dx > 0) {
+    const ex = o.x + o.w;
+    for (let yy = top; yy <= bot; yy += 6) if (solid(tileAt(ex, yy)) || solid(tileAt(ex, bot))) { o.x = Math.floor(ex / T) * T - o.w - .01; return true; }
+  } else if (dx < 0) {
+    for (let yy = top; yy <= bot; yy += 6) if (solid(tileAt(o.x, yy)) || solid(tileAt(o.x, bot))) { o.x = (Math.floor(o.x / T) + 1) * T + .01; return true; }
+  }
+  return false;
+}
+function moveY(o, dy, isPlayer) {
+  const oldBot = o.y + o.h;
+  o.y += dy;
+  const l = o.x + 1, r = o.x + o.w - 1;
+  if (dy > 0) {
+    const ey = o.y + o.h;
+    for (const xx of [l, (l + r) / 2, r]) {
+      const c = tileAt(xx, ey);
+      const ty = Math.floor(ey / T) * T;
+      if (solid(c) || (c === "=" && oldBot <= ty + .5)) { o.y = ty - o.h; return "down"; }
+    }
+  } else if (dy < 0) {
+    for (const xx of [l + 1, (l + r) / 2, r - 1]) {
+      const c = tileAt(xx, o.y);
+      if (solid(c)) {
+        const tx = Math.floor(xx / T), ty = Math.floor(o.y / T);
+        o.y = (ty + 1) * T;
+        if (isPlayer) bump(tx, ty, c);
+        return "up";
+      }
+    }
+  }
+  return null;
+}
+function bump(tx, ty, c) {
+  if (c === "?") {
+    L.map[ty][tx] = "U"; L.got++; SFX.coin();
+    L.pops.push({ x: tx * T + 3, y: ty * T - 6, vy: -170, t: 0 });
+    updateHud();
+  } else SFX.bump();
+  L.bumps.push({ tx, ty, t: 0 });
+  for (const e of L.enemies) if (e.alive && e.k === "slime" && Math.abs(e.x + 7 - (tx * T + 8)) < 14 && Math.abs(e.y + e.h - ty * T) < 4) killEnemy(e);
+}
+
+function hurt() {
+  const p = L.player;
+  if (p.inv > 0) return;
+  L.lives--; L.hurt = true; SFX.hurt(); updateHud();
+  if (L.lives <= 0) return gameOver();
+  p.inv = 1.6; p.vy = -220; p.vx = -p.face * 120;
+}
+function fellDown() {
+  L.lives--; L.hurt = true; SFX.hurt(); updateHud();
+  if (L.lives <= 0) return gameOver();
+  const p = L.player; Object.assign(p, mkPlayer(L.respawn)); p.inv = 1.5;
+}
+function killEnemy(e) {
+  e.alive = false; SFX.stomp();
+  for (let i = 0; i < 8; i++) L.particles.push({ x: e.x + 7, y: e.y + 5, vx: (Math.random() - .5) * 160, vy: -Math.random() * 160, t: 0, c: e.k === "bat" ? "#a76fe0" : "#5fd35a" });
+}
+
+function update(dt) {
+  const lv = L, p = lv.player, ice = lv.world.ice;
+  lv.time += dt;
+  // Eingabe
+  const acc = ice ? 420 : 900, fric = ice ? 320 : 1100, max = 112;
+  let dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+  if (dir) { p.vx += dir * acc * dt; p.face = dir; }
+  else { const s = Math.sign(p.vx); p.vx -= s * fric * dt; if (Math.sign(p.vx) !== s) p.vx = 0; }
+  p.vx = Math.max(-max, Math.min(max, p.vx));
+  if (jumpPressed) { p.buffer = .14; jumpPressed = false; }
+  p.buffer -= dt; p.coyote -= dt; p.inv -= dt; p.squash = Math.max(0, p.squash - dt * 4);
+  if (p.buffer > 0 && p.coyote > 0) { p.vy = -352; p.buffer = 0; p.coyote = 0; p.ground = false; p.onPlat = null; SFX.jump(); }
+  if (!keys.j && p.vy < -130) p.vy = -130;
+  p.vy = Math.min(420, p.vy + 950 * dt);
+
+  // bewegliche Plattformen
+  for (const m of lv.plats) {
+    const old = m.x; m.x += m.vx * dt;
+    if (m.x > m.x1) { m.x = m.x1; m.vx = -Math.abs(m.vx); }
+    if (m.x < m.x0) { m.x = m.x0; m.vx = Math.abs(m.vx); }
+    m.dx = m.x - old;
+  }
+  if (p.onPlat) moveX(p, p.onPlat.dx);
+
+  if (moveX(p, p.vx * dt)) p.vx = 0;
+  const oldBot = p.y + p.h;
+  const res = moveY(p, p.vy * dt, true);
+  p.ground = false; p.onPlat = null;
+  if (res === "down") { if (p.vy > 250) p.squash = 1; p.vy = 0; p.ground = true; }
+  else if (res === "up") p.vy = 30;
+  if (p.vy >= 0) for (const m of lv.plats) {
+    if (p.x + p.w > m.x + 1 && p.x < m.x + m.w - 1 && oldBot <= m.y + 1 && p.y + p.h >= m.y) { p.y = m.y - p.h; p.vy = 0; p.ground = true; p.onPlat = m; }
+  }
+  if (p.ground) p.coyote = .1;
+  p.run += Math.abs(p.vx) * dt;
+
+  // Stacheln
+  for (const xx of [p.x + 2, p.x + p.w - 2]) if (tileAt(xx, p.y + p.h - 2) === "S") hurt();
+  if (p.y > VH + 30) return fellDown();
+
+  // Münzen, Herzen, Fahnen
+  for (const c of lv.coins) if (c.a && hits(p, c)) { c.a = false; lv.got++; SFX.coin(); updateHud(); for (let i = 0; i < 5; i++) lv.particles.push({ x: c.x + 5, y: c.y + 5, vx: (Math.random() - .5) * 90, vy: -Math.random() * 90, t: 0, c: "#ffd23a" }); }
+  for (const h of lv.hearts) if (h.a && hits(p, h)) { h.a = false; if (lv.lives < 5) lv.lives++; SFX.heart(); updateHud(); }
+  for (const k of lv.checks) if (!k.on && hits(p, k)) { k.on = true; lv.respawn = { x: k.x, y: k.y + 18 }; SFX.check(); }
+  if (lv.goal && hits(p, lv.goal)) return winLevel();
+
+  // Gegner
+  for (const e of lv.enemies) {
+    if (!e.alive) continue;
+    e.t += dt;
+    if (e.k === "slime") {
+      if (Math.abs(e.x - p.x) > VW) continue;
+      e.vy = Math.min(420, e.vy + 950 * dt);
+      if (moveX(e, e.vx * dt)) e.vx = -e.vx;
+      const ahead = e.vx > 0 ? e.x + e.w + 1 : e.x - 1;
+      const ground = tileAt(ahead, e.y + e.h + 2);
+      if (!solid(ground) && ground !== "=") e.vx = -e.vx;
+      if (moveY(e, e.vy * dt, false) === "down") e.vy = 0;
+      if (e.y > VH + 30) e.alive = false;
+    } else {
+      e.x += e.vx * dt;
+      if (e.x > e.ox + 48) e.vx = -Math.abs(e.vx);
+      if (e.x < e.ox - 48) e.vx = Math.abs(e.vx);
+      e.y = e.oy + Math.sin(e.t * 3) * 14;
+    }
+    if (hits(p, e)) {
+      if (p.vy > 40 && p.y + p.h - e.y < 9) { killEnemy(e); p.vy = keys.j ? -330 : -240; }
+      else hurt();
+    }
+  }
+
+  // Effekte
+  for (const q of lv.particles) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; }
+  lv.particles = lv.particles.filter(q => q.t < .7);
+  for (const q of lv.pops) { q.t += dt; q.y += q.vy * dt; q.vy += 600 * dt; }
+  lv.pops = lv.pops.filter(q => q.t < .45);
+  for (const b of lv.bumps) b.t += dt;
+  lv.bumps = lv.bumps.filter(b => b.t < .15);
+}
+
+// ================= Zeichnen =================
+function R(x, y, w, h, c) { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), w, h); }
+
+function drawBg(camX) {
+  const w = L.world;
+  const g = cx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, w.sky[0]); g.addColorStop(1, w.sky[1]);
+  cx.fillStyle = g; cx.fillRect(0, 0, VW, VH);
+  if (w.cave) {
+    // Kristalle weit hinten
+    for (let i = 0; i < 30; i++) {
+      const x = ((i * 97 - camX * .2) % (VW + 60) + VW + 60) % (VW + 60) - 30, y = 20 + (i * 53) % 120;
+      const tw = .5 + .5 * Math.sin(L.time * 2 + i);
+      cx.globalAlpha = .3 + .5 * tw; R(x, y, 2, 2, i % 3 ? "#c9a7ff" : "#7fe8ff"); cx.globalAlpha = 1;
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = ((i * 70 - camX * .4) % (VW + 80) + VW + 80) % (VW + 80) - 40, h = 18 + (i * 37) % 30;
+      cx.fillStyle = w.hill2; cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x + 12, h); cx.lineTo(x + 24, 0); cx.fill();
+    }
+  } else {
+    // Wolken
+    for (let i = 0; i < 6; i++) {
+      const x = ((i * 130 - camX * .15) % (VW + 100) + VW + 100) % (VW + 100) - 60, y = 18 + (i * 29) % 50;
+      R(x, y, 40, 10, "rgba(255,255,255,.9)"); R(x + 8, y - 6, 22, 8, "rgba(255,255,255,.9)");
+    }
+    // Hügel / Berge
+    for (let layer = 0; layer < 2; layer++) {
+      const par = layer ? .5 : .25, col = layer ? w.hill2 : w.hill, base = layer ? VH - 20 : VH - 40, step = layer ? 90 : 140;
+      cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, VH);
+      for (let x = -step; x <= VW + step; x += 8) {
+        const wx = x + camX * par;
+        const y = w.ice ? base - Math.abs(((wx / step) % 2 + 2) % 2 - 1) * (layer ? 50 : 80) : base - Math.sin(wx / step * Math.PI) ** 2 * (layer ? 30 : 45);
+        cx.lineTo(x, y);
+      }
+      cx.lineTo(VW, VH); cx.fill();
+    }
+    if (w.ice) for (let i = 0; i < 40; i++) {
+      const x = ((i * 53 + L.time * 10 - camX * .6) % VW + VW) % VW, y = ((i * 41 + L.time * (20 + i % 5 * 6)) % VH);
+      R(x, y, 2, 2, "rgba(255,255,255,.85)");
+    }
+  }
+}
+
+function drawTile(c, x, y, tx, ty) {
+  const w = L.world;
+  let oy = 0;
+  for (const b of L.bumps) if (b.tx === tx && b.ty === ty) oy = -Math.sin(b.t / .15 * Math.PI) * 4;
+  y += oy;
+  if (c === "#") {
+    const above = ty > 0 ? L.map[ty - 1][tx] : ".";
+    R(x, y, T, T, w.ground);
+    R(x + 3, y + 6, 2, 2, w.dark); R(x + 10, y + 11, 2, 2, w.dark); R(x + 12, y + 4, 1, 1, w.dark);
+    if (!solid(above)) { R(x, y, T, 5, w.top); R(x, y + 5, T, 2, w.topDark); R(x + 2, y + 7, 2, 1, w.topDark); R(x + 9, y + 7, 3, 1, w.topDark); }
+  } else if (c === "B") {
+    R(x, y, T, T, "#b5562b"); R(x, y, T, 1, "#e08a5a"); R(x, y + 7, T, 1, "#6e2e12"); R(x, y + 15, T, 1, "#6e2e12");
+    R(x + 7, y, 1, 7, "#6e2e12"); R(x + 3, y + 8, 1, 7, "#6e2e12"); R(x + 12, y + 8, 1, 7, "#6e2e12");
+  } else if (c === "?" || c === "U") {
+    const used = c === "U";
+    R(x, y, T, T, "#000"); R(x + 1, y + 1, 14, 14, used ? "#8a6a4a" : "#ffb81f"); R(x + 1, y + 1, 14, 2, used ? "#a2825f" : "#ffe08a");
+    R(x + 2, y + 2, 1, 1, "#000"); R(x + 13, y + 2, 1, 1, "#000"); R(x + 2, y + 13, 1, 1, "#000"); R(x + 13, y + 13, 1, 1, "#000");
+    if (!used) { const f = Math.floor(L.time * 3) % 3 === 0 ? "#fff6c8" : "#7a4a00"; R(x + 6, y + 4, 4, 1, f); R(x + 9, y + 5, 1, 3, f); R(x + 7, y + 8, 2, 1, f); R(x + 7, y + 9, 1, 1, f); R(x + 7, y + 11, 1, 1, f); }
+  } else if (c === "=") {
+    R(x, y, T, 4, "#a0662f"); R(x, y, T, 1, "#d99a58"); R(x + 2, y + 4, 2, 4, "#6b4220"); R(x + 12, y + 4, 2, 4, "#6b4220");
+  } else if (c === "S") {
+    for (let i = 0; i < 4; i++) { cx.fillStyle = "#d8dde6"; cx.beginPath(); cx.moveTo(x + i * 4, y + T); cx.lineTo(x + i * 4 + 2, y + 6); cx.lineTo(x + i * 4 + 4, y + T); cx.fill(); R(x + i * 4 + 2, y + 7, 1, 2, "#fff"); }
+  }
+}
+
+function drawPlayer(p) {
+  if (p.inv > 0 && Math.floor(p.inv * 12) % 2) return;
+  const x = Math.round(p.x) - 1, f = p.face;
+  const air = !p.ground, step = Math.floor(p.run / 7) % 2;
+  const sq = p.squash, h = 14, yy = Math.round(p.y + p.h - h);
+  cx.save();
+  cx.translate(x + 6, yy + h); cx.scale(1 + sq * .2, 1 - sq * .2); cx.translate(-(x + 6), -(yy + h));
+  const o = "#ff8a1f", d = "#c45a00", k = "#2a1a10", y = yy;
+  // Schwanz
+  R(f > 0 ? x - 2 : x + 11, y + 6, 3, 3, d); R(f > 0 ? x - 3 : x + 13, y + 4, 2, 3, o); R(f > 0 ? x - 3 : x + 13, y + 3, 2, 1, "#fff");
+  // Ohren
+  R(x + 1, y, 3, 4, k); R(x + 2, y + 1, 1, 3, "#ff6f9a"); R(x + 8, y, 3, 4, k); R(x + 9, y + 1, 1, 3, "#ff6f9a");
+  // Körper
+  R(x, y + 3, 12, 9, k); R(x + 1, y + 3, 10, 8, o); R(x + 1, y + 3, 10, 1, "#ffb066");
+  R(x + 3, y + 8, 6, 3, "#fff2e0");
+  // Augen
+  const ex = f > 0 ? 1 : -1;
+  R(x + 3 + ex, y + 4, 2, 3, "#fff"); R(x + 7 + ex, y + 4, 2, 3, "#fff");
+  R(x + 4 + ex, y + 5, 1, 2, k); R(x + 8 + ex, y + 5, 1, 2, k);
+  R(x + 5 + ex, y + 7, 2, 1, "#ff6f9a");
+  // Füße
+  if (air) { R(x + 1, y + 11, 3, 2, d); R(x + 8, y + 11, 3, 2, d); }
+  else if (Math.abs(p.vx) > 10) { R(x + (step ? 0 : 2), y + 12, 4, 2, d); R(x + (step ? 8 : 6), y + 12, 4, 2, d); }
+  else { R(x + 1, y + 12, 4, 2, d); R(x + 7, y + 12, 4, 2, d); }
+  cx.restore();
+}
+
+function drawEnemy(e) {
+  const x = Math.round(e.x), y = Math.round(e.y);
+  if (e.k === "slime") {
+    const s = Math.floor(e.t * 5) % 2, hgt = s ? 9 : 10;
+    const top = y + 10 - hgt;
+    R(x + 1, top, 12, hgt, "#1f6e1c"); R(x, top + 2, 14, hgt - 2, "#1f6e1c");
+    R(x + 2, top + 1, 10, hgt - 2, "#5fd35a"); R(x + 1, top + 3, 12, hgt - 4, "#5fd35a"); R(x + 3, top + 2, 3, 2, "#c9ffb8");
+    const d = e.vx > 0 ? 1 : -1;
+    R(x + 4 + d, top + 4, 2, 3, "#fff"); R(x + 8 + d, top + 4, 2, 3, "#fff"); R(x + 5 + d, top + 5, 1, 2, "#000"); R(x + 9 + d, top + 5, 1, 2, "#000");
+  } else {
+    const flap = Math.floor(e.t * 10) % 2;
+    R(x + 4, y + 2, 6, 6, "#4a2370"); R(x + 5, y + 3, 4, 4, "#8a52c9");
+    R(x + 5, y, 1, 2, "#4a2370"); R(x + 8, y, 1, 2, "#4a2370");
+    R(x + 5, y + 4, 1, 1, "#ffe14a"); R(x + 8, y + 4, 1, 1, "#ffe14a");
+    if (flap) { R(x, y + 1, 4, 2, "#4a2370"); R(x + 10, y + 1, 4, 2, "#4a2370"); R(x, y + 3, 2, 2, "#4a2370"); R(x + 12, y + 3, 2, 2, "#4a2370"); }
+    else { R(x, y + 5, 4, 2, "#4a2370"); R(x + 10, y + 5, 4, 2, "#4a2370"); R(x + 1, y + 7, 2, 2, "#4a2370"); R(x + 11, y + 7, 2, 2, "#4a2370"); }
+  }
+}
+
+function drawCoin(x, y, t) {
+  const ph = Math.abs(Math.sin(t * 4)); const w = Math.max(2, Math.round(10 * ph));
+  const cxp = x + 5 - w / 2;
+  R(cxp, y, w, 10, "#c98a00"); if (w > 3) R(cxp + 1, y + 1, w - 2, 8, "#ffd23a"); if (w > 5) R(cxp + 2, y + 2, 1, 5, "#fff6c8");
+}
+
+function render() {
+  if (!L) { cx.fillStyle = "#1a1f3a"; cx.fillRect(0, 0, VW, VH); return; }
+  const p = L.player;
+  let camX = Math.max(0, Math.min(L.w * T - VW, p.x + p.w / 2 - VW * .42));
+  camX = Math.round(camX);
+  drawBg(camX);
+  cx.save(); cx.translate(-camX, 0);
+  const x0 = Math.floor(camX / T), x1 = Math.min(L.w - 1, x0 + Math.ceil(VW / T) + 1);
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = x0; tx <= x1; tx++) { const c = L.map[ty][tx]; if (c !== ".") drawTile(c, tx * T, ty * T, tx, ty); }
+  for (const m of L.plats) { R(m.x, m.y, m.w, m.h, "#3b3f52"); R(m.x + 1, m.y + 1, m.w - 2, m.h - 2, "#ffcc33"); for (let i = 0; i < m.w; i += 8) R(m.x + i + 2, m.y + 3, 4, 2, "#3b3f52"); }
+  for (const k of L.checks) { R(k.x + 2, k.y, 2, 32, "#ddd"); const c = k.on ? "#4cd964" : "#e74c3c"; R(k.x + 4, k.y + 1, 9, 7, c); R(k.x + 4, k.y + 1, 9, 1, "#fff"); }
+  if (L.goal) {
+    const g = L.goal; R(g.x + 7, g.y, 3, 80, "#eeeeee"); R(g.x + 6, g.y - 4, 5, 5, "#ffd23a");
+    const wv = Math.round(Math.sin(L.time * 5) * 2);
+    R(g.x + 10, g.y + 3 + wv, 14, 10, "#ffd23a"); R(g.x + 10, g.y + 3 + wv, 14, 2, "#fff3a0"); R(g.x + 14, g.y + 6 + wv, 5, 4, "#ff6a1f");
+  }
+  for (const c of L.coins) if (c.a) drawCoin(c.x, c.y + Math.sin(L.time * 3 + c.x) * 1.5, L.time + c.x * .01);
+  for (const h of L.hearts) if (h.a) { const yy = h.y + Math.sin(L.time * 4) * 2; cx.fillStyle = "#ff3b5c"; cx.beginPath(); cx.moveTo(h.x + 6, yy + 11); cx.lineTo(h.x, yy + 4); cx.arc(h.x + 3, yy + 3.5, 3, Math.PI, 0); cx.arc(h.x + 9, yy + 3.5, 3, Math.PI, 0); cx.lineTo(h.x + 6, yy + 11); cx.fill(); R(h.x + 2, yy + 2, 2, 2, "#fff"); }
+  for (const q of L.pops) drawCoin(q.x, q.y, q.t * 5);
+  for (const e of L.enemies) if (e.alive) drawEnemy(e);
+  drawPlayer(p);
+  for (const q of L.particles) { cx.globalAlpha = 1 - q.t / .7; R(q.x, q.y, 2, 2, q.c); } cx.globalAlpha = 1;
+  cx.restore();
+}
+
+// ================= Ablauf =================
+let lastT = 0;
+function loop(t) {
+  const dt = Math.min(.033, (t - lastT) / 1000 || 0); lastT = t;
+  if (state === "play" && L) {
+    // zwei halbe Schritte für saubere Kollisionen
+    update(dt / 2); if (state === "play") update(dt / 2);
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+const $ = id => document.getElementById(id);
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("show", s.id === id));
+  const playing = id === null;
+  $("hud").style.display = (playing || id === "s-pause") && L ? "flex" : "none";
+  $("controls").style.display = playing ? "block" : "none";
+}
+function updateHud() {
+  if (!L) return;
+  const h = $("hearts"); h.textContent = "";
+  for (let i = 0; i < Math.max(3, L.lives); i++) { const s = document.createElement("span"); if (i >= L.lives) s.className = "off"; h.appendChild(s); }
+  $("coins").textContent = L.got + " / " + L.totalCoins;
+  $("lvname").textContent = (Math.floor(levelIdx / 3) + 1) + "-" + (levelIdx % 3 + 1) + "  " + LEVEL_NAMES[levelIdx];
+}
+function startLevel(i) {
+  audio(); loadLevel(i); state = "play"; showScreen(null); keys.l = keys.r = keys.j = false; startMusic();
+}
+function winLevel() {
+  state = "win"; stopMusic(); SFX.win();
+  const ratio = L.totalCoins ? L.got / L.totalCoins : 1;
+  let stars = 1; if (ratio >= .8) stars++; if (!L.hurt) stars++;
+  save.stars[levelIdx] = Math.max(save.stars[levelIdx] || 0, stars);
+  if (levelIdx + 2 > save.unlocked) save.unlocked = Math.min(9, levelIdx + 2);
+  store();
+  const st = $("w-stars"); st.textContent = "";
+  for (let i = 0; i < 3; i++) { const s = document.createElement("span"); s.textContent = "★"; if (i >= stars) s.className = "off"; st.appendChild(s); }
+  $("w-title").textContent = levelIdx === 8 ? "Du hast alle Level geschafft!" : "Level geschafft!";
+  const tips = [];
+  tips.push("Münzen: " + L.got + " von " + L.totalCoins);
+  if (stars < 3) tips.push(ratio < .8 ? "Tipp: Sammle mindestens 80 % der Münzen für einen Stern." : "Tipp: Schaffe das Level ohne Treffer für den dritten Stern.");
+  $("w-info").textContent = tips.join(" · ");
+  $("w-next").style.display = levelIdx < 8 ? "" : "none";
+  showScreen("s-win");
+}
+function gameOver() { state = "over"; stopMusic(); SFX.over(); showScreen("s-over"); }
+function pauseGame() { if (state !== "play") return; state = "pause"; showScreen("s-pause"); }
+function openSelect() {
+  state = "select"; stopMusic();
+  const box = $("worlds"); box.textContent = "";
+  let total = 0;
+  WORLDS.forEach((w, wi) => {
+    const d = document.createElement("div"); d.className = "world";
+    const h = document.createElement("h3"); h.textContent = "Welt " + (wi + 1) + ": " + w.name; d.appendChild(h);
+    const row = document.createElement("div"); row.className = "lvls";
+    for (let j = 0; j < 3; j++) {
+      const i = wi * 3 + j, b = document.createElement("button"); b.className = "lvbtn";
+      const open = i < save.unlocked, s = save.stars[i] || 0; total += s;
+      if (!open) { b.classList.add("lock"); b.textContent = "🔒"; }
+      else { b.appendChild(document.createTextNode(wi + 1 + "-" + (j + 1))); const sm = document.createElement("small"); sm.textContent = "★".repeat(s) + "☆".repeat(3 - s); b.appendChild(sm); b.onclick = () => startLevel(i); }
+      row.appendChild(b);
+    }
+    d.appendChild(row); box.appendChild(d);
+  });
+  $("totalstars").textContent = "Gesammelte Sterne: " + total + " von 27";
+  showScreen("s-select");
+}
+
+// Knöpfe
+$("t-play").onclick = () => { audio(); openSelect(); };
+$("sel-back").onclick = () => { state = "title"; L = null; showScreen("s-title"); };
+$("pause").onclick = pauseGame;
+$("p-go").onclick = () => { state = "play"; showScreen(null); keys.l = keys.r = keys.j = false; };
+$("p-restart").onclick = () => startLevel(levelIdx);
+$("p-menu").onclick = openSelect;
+$("w-next").onclick = () => startLevel(Math.min(8, levelIdx + 1));
+$("w-again").onclick = () => startLevel(levelIdx);
+$("w-menu").onclick = openSelect;
+$("o-again").onclick = () => startLevel(levelIdx);
+$("o-menu").onclick = openSelect;
+function sndLabel() { $("sndbtn").textContent = soundOn ? "♪ Ton an" : "♪ Ton aus"; }
+$("sndbtn").onclick = () => { soundOn = !soundOn; store(); sndLabel(); audio(); };
+sndLabel();
+
+// Zurück-Taste vom Handy (aus der App gerufen)
+window.pjBack = function () {
+  if (state === "play") { pauseGame(); return true; }
+  if (state === "pause") { state = "play"; showScreen(null); return true; }
+  if (state === "win" || state === "over") { openSelect(); return true; }
+  if (state === "select") { state = "title"; L = null; showScreen("s-title"); return true; }
+  return false;
+};
+window.pjPause = pauseGame;
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
+
+// Touch-Steuerung (mehrere Finger, Wischen zwischen den Tasten)
+const pads = { l: $("bl"), r: $("br"), j: $("bj") };
+function readTouches(e) {
+  e.preventDefault(); audio();
+  const now = { l: false, r: false, j: false };
+  for (const t of e.touches) {
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    for (const k in pads) if (el === pads[k]) now[k] = true;
+  }
+  if (now.j && !keys.j) jumpPressed = true;
+  for (const k in now) { keys[k] = now[k]; pads[k].classList.toggle("on", now[k]); }
+}
+const ctl = $("controls");
+["touchstart", "touchmove", "touchend", "touchcancel"].forEach(ev => ctl.addEventListener(ev, readTouches, { passive: false }));
+// Maus (zum Ausprobieren am PC)
+for (const k in pads) {
+  pads[k].addEventListener("mousedown", () => { if (k === "j" && !keys.j) jumpPressed = true; keys[k] = true; pads[k].classList.add("on"); audio(); });
+  pads[k].addEventListener("mouseup", () => { keys[k] = false; pads[k].classList.remove("on"); });
+  pads[k].addEventListener("mouseleave", () => { keys[k] = false; pads[k].classList.remove("on"); });
+}
+// Tastatur
+const KM = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "j", " ": "j", w: "j" };
+addEventListener("keydown", e => { const k = KM[e.key]; if (k) { if (k === "j" && !keys.j) jumpPressed = true; keys[k] = true; e.preventDefault(); } if (e.key === "Escape" || e.key === "p") { if (state === "play") pauseGame(); else if (state === "pause") $("p-go").click(); } });
+addEventListener("keyup", e => { const k = KM[e.key]; if (k) keys[k] = false; });
+
+// Bildgröße
+function resize() {
+  const W = innerWidth, H = innerHeight;
+  scale = H / VH;
+  VW = Math.min(480, Math.ceil(W / scale));
+  cv.width = VW; cv.height = VH;
+  cv.style.width = Math.round(VW * scale) + "px"; cv.style.height = Math.round(VH * scale) + "px";
+  cx.imageSmoothingEnabled = false;
+}
+addEventListener("resize", resize); resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'de.schroeter.pixeljump'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.schroeter.pixeljump'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName '1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    signingConfigs {
+        pixeljump {
+            storeFile file('pixeljump.jks')
+            storePassword 'pixeljump'
+            keyAlias 'pixeljump'
+            keyPassword 'pixeljump'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.pixeljump
+        }
+    }
+
+    packaging {
+        resources { excludes += ['META-INF/*.kotlin_module'] }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+

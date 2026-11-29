@@ -1,0 +1,79 @@
+name: PixelJump APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pruefung Spiel-Code
+        run: |
+          python3 -c "import re;s=open('web/index.html').read();open('/tmp/spiel.js','w').write(re.findall(r'<script>(.*?)</script>',s,re.S)[0])"
+          node --check /tmp/spiel.js
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Projekt anlegen
+        run: |
+          J=app/app/src/main/java/de/schroeter/pixeljump
+          mkdir -p $J app/app/src/main/res/drawable-nodpi app/app/src/main/assets/web
+          cp android/*.java $J/
+          cp android/AndroidManifest.xml app/app/src/main/AndroidManifest.xml
+          cp android/ic_launcher.png app/app/src/main/res/drawable-nodpi/ic_launcher.png
+          cp android/app-build.gradle app/app/build.gradle
+          cp android/projekt-build.gradle app/build.gradle
+          cp android/gradle.properties app/gradle.properties
+          cp android/settings.gradle app/settings.gradle
+          cp web/* app/app/src/main/assets/web/
+
+      - name: Signatur-Schluessel (einmal erzeugen, dann im Projekt aufbewahren)
+        run: |
+          # Immer derselbe Schluessel, sonst laesst sich die App nicht ueberinstallieren.
+          if [ ! -f signatur/pixeljump.jks ]; then
+            mkdir -p signatur
+            keytool -genkeypair -keystore signatur/pixeljump.jks -storepass pixeljump -keypass pixeljump -alias pixeljump -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=PixelJump"
+            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+              git config user.name "PixelJump Bau"; git config user.email "pixeljump@users.noreply.github.com"
+              git add signatur/pixeljump.jks && git commit -m "Signatur-Schluessel angelegt [skip ci]" && git push || echo "Schluessel konnte nicht gespeichert werden"
+            fi
+          fi
+          cp signatur/pixeljump.jks app/app/pixeljump.jks
+
+      - name: APK bauen
+        run: |
+          cd app
+          gradle assembleDebug --no-daemon --console=plain > build.log 2>&1 || {
+            grep -E "error:|What went wrong" -A4 build.log | head -60
+            exit 1
+          }
+          cp app/build/outputs/apk/debug/app-debug.apk ../PixelJump.apk
+
+      - name: APK als Download bereitstellen (nur auf main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "pixeljump-${{ github.run_number }}" PixelJump.apk --repo "${{ github.repository }}" --title "Pixel Jump ${{ github.run_number }}" --notes "Pixel Jump – Spiel"
+
+      - name: APK als Artefakt (Test auf Zweigen)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelJump-APK
+          path: PixelJump.apk
