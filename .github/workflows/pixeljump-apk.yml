@@ -17,8 +17,11 @@ jobs:
 
       - name: Pruefung Spiel-Code
         run: |
-          python3 -c "import re;s=open('web/index.html').read();open('/tmp/spiel.js','w').write(re.findall(r'<script>(.*?)</script>',s,re.S)[0])"
-          node --check /tmp/spiel.js
+          node --check web/squishy-art.js
+          for f in web/*.html; do
+            python3 -c "import re,sys;s=open(sys.argv[1]).read();open('/tmp/spiel.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" "$f"
+            node --check /tmp/spiel.js || { echo "Fehler in $f"; exit 1; }
+          done
 
       - uses: actions/setup-java@v4
         with:
@@ -69,7 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "pixeljump-${{ github.run_number }}" PixelJump.apk --repo "${{ github.repository }}" --title "Pixel Jump ${{ github.run_number }}" --notes "Pixel Jump – Spiel"
+          gh release create "pixeljump-${{ github.run_number }}" PixelJump.apk --repo "${{ github.repository }}" --title "Isabels Spielewelt ${{ github.run_number }}" --notes "Isabels Spielewelt: Pixel Jump, Squishy-Glas, Dumpling-Werkstatt"
 
       - name: APK als Artefakt (Test auf Zweigen)
         if: github.ref != 'refs/heads/main'
