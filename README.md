@@ -12,6 +12,7 @@ Spielesammlung für Kinder ab 11 Jahren. Ohne Werbung, ohne Käufe. Internet nur
 - `web/pension.html` – Tierpension: Tiere pflegen, Gehege bauen, Tage mit Bezahlung und Aufgaben
 - `web/cafe.html` – Mein Café: Kunden bedienen, backen, Belag, Getränke, Laden mit Rezepten und Deko
 - `web/kart.html` – Kart-Rennen: 6 Fahrer, Drift-Turbo, Item-Boxen mit vielen Items, Rückspiegel, Treffer-Anzeige
+- `web/tierstadt.html` – Tier-Stadt: Kauf- und Bauspiel im Monopoly-Stil mit Tier-Straßen, 2–4 Spieler (Mensch oder Computer), 10/15/20 Runden, speichert automatisch
 - `web/rpg.html` – Rollenspiel „Rette den Drachen“: 6 Welten mit Rätseln, ohne Kämpfe, speichert automatisch
 - `web/rpg-town.png`, `web/rpg-dungeon.png` – Pixel-Grafiken von Kenney (kenney.nl, CC0 / frei nutzbar)
 - `web/tiere.js` – Tierfiguren für Mensch ärgere dich nicht
