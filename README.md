@@ -11,6 +11,7 @@ Spielesammlung für Kinder ab 11 Jahren. Ohne Werbung, ohne Käufe. Internet nur
 - `web/huelle.html` – Handyhüllen-Werkstatt: Hülle aussuchen, bemalen, Glitzer, Sticker, Kette, Sammlung
 - `web/pension.html` – Tierpension: Tiere pflegen, Gehege bauen, Tage mit Bezahlung und Aufgaben
 - `web/cafe.html` – Mein Café: Kunden bedienen, backen, Belag, Getränke, Laden mit Rezepten und Deko
+- `web/kart.html` – Kart-Rennen: 6 Fahrer, Drift-Turbo, Item-Boxen mit vielen Items, Rückspiegel, Treffer-Anzeige
 - `web/rpg.html` – Rollenspiel „Rette den Drachen“: 6 Welten mit Rätseln, ohne Kämpfe, speichert automatisch
 - `web/rpg-town.png`, `web/rpg-dungeon.png` – Pixel-Grafiken von Kenney (kenney.nl, CC0 / frei nutzbar)
 - `web/tiere.js` – Tierfiguren für Mensch ärgere dich nicht
