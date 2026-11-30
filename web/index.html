@@ -38,6 +38,7 @@ h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-siz
   <div class="tile" style="left:574px;top:214px;background:#d4f2bc" data-go="pension.html"><canvas id="t8"></canvas><div class="lbl" style="font-size:12px">Tierpension</div></div>
   <div class="tile" style="left:870px;top:62px;background:#ffd6e4" data-go="cafe.html"><canvas id="t9"></canvas><div class="lbl">Mein Café</div></div>
   <div class="tile" style="left:1038px;top:62px;background:#bfe6ff" data-go="kart.html"><canvas id="t10"></canvas><div class="lbl">Kart-Rennen</div></div>
+  <div class="tile" style="left:1206px;top:62px;background:#ffe0a8" data-go="tierstadt.html"><canvas id="t11"></canvas><div class="lbl">Tier-Stadt</div></div>
   </div>
   <button class="btn" id="pg-l" style="left:8px;top:180px;width:48px;height:64px;background:rgba(142,123,255,.85);font-size:26px;display:none">◀</button>
   <button class="btn" id="pg-r" style="right:8px;top:180px;width:48px;height:64px;background:rgba(142,123,255,.85);font-size:26px">▶</button>
@@ -163,6 +164,15 @@ g.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y] of [[36, 30], [176, 40],
   g.fillStyle = "rgba(220,220,230,.7)"; for (const [x, y, r] of [[-20, -6, 5], [-26, 2, 7], [20, -6, 5], [26, 2, 7]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   g.restore();
   g.font = "26px sans-serif"; g.textAlign = "center"; g.fillText("🍌", 34, 112); g.fillText("🚀", 178, 104); }
+// Kachel 11: Tier-Stadt
+{ const g = hi("t11", 212, 152);
+  g.fillStyle = lin(g, 0, 0, 0, 152, ["#c8f5b8", "#9ee08a"]); g.fillRect(0, 0, 212, 152);
+  const cols = ["#b07a4a", "#6cc8ff", "#ff7ac8", "#ff9a2a", "#ff4f5a", "#ffd23a", "#3fc77a", "#5a6aff"];
+  for (let i = 0; i < 8; i++) { const x = 6 + i * 25; g.fillStyle = "#fffaf0"; g.fillRect(x, 6, 25, 26); g.fillStyle = cols[i]; g.fillRect(x, 24, 25, 8); g.strokeStyle = "#4a2a3a"; g.lineWidth = 1; g.strokeRect(x, 6, 25, 26); }
+  g.font = "13px sans-serif"; g.textAlign = "center"; ["🐰", "🦔", "🦆", "🐸", "🐱", "🐭", "🐼", "🐨"].forEach((e, i) => g.fillText(e, 18.5 + i * 25, 21));
+  g.save(); g.translate(64, 96); g.rotate(-.15); rrp(g, -22, -22, 44, 44, 9); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#4a2a3a"; g.lineWidth = 2.5; g.stroke(); g.fillStyle = "#4a2a3a"; for (const [x, y] of [[-10, -10], [10, -10], [0, 0], [-10, 10], [10, 10]]) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); } g.restore();
+  g.save(); g.translate(150, 102); g.fillStyle = "#3fbf5a"; g.strokeStyle = "#4a2a3a"; g.lineWidth = 2; g.beginPath(); g.moveTo(-30, -2); g.lineTo(0, -30); g.lineTo(30, -2); g.lineTo(30, 30); g.lineTo(-30, 30); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#fff"; g.fillRect(-8, 10, 16, 20); g.fillStyle = "#ffe066"; g.fillRect(-22, 4, 10, 10); g.fillRect(12, 4, 10, 10); g.restore();
+  g.font = "22px sans-serif"; g.fillText("🦊", 108, 140); g.fillText("🪙", 24, 142); g.fillText("🪙", 192, 66); }
 // Seiten im Menü
 let page = 0; try { page = +localStorage.getItem("menu-seite") || 0; } catch (e) { }
 const PAGES = 2;
