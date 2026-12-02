@@ -174,24 +174,38 @@ movchain:["......................","......................","...................
 bigplat:["..................","..................","..................","..........ooo.....","..................","..........===.....","..................","....===...........","..................","..................","##..............##","##..............##"],
 tower:["..............","..............","..............","......o.......","..............",".....###......",".....#.#......","....##.##.....","....#...#.....","....#.e.#.....","##############","##############"],
 spikepit:["................","................","................","................","................","....o...o...o...","................","...==..==..==...","................","................","###SSSSSSSSSS###","################"],
-gauntlet:["....................","....................","....................","....................","....................","....o....o....o.....","....................","...B?B..BMB..B?B....","....................","....e....g.....b....","####################","####################"],
+gauntlet:["....................","....................","....................","....................","....................","....o....o....o.....","...B?B..B?B..B?B....","....................","....................","....e....g.....b....","####################","####################"],
 tunnel:["..................","..................","..................","..................","..................","..................",".......oooo.......","..................","..T..........Q....","......SSSS........","##################","##################"],
-patrol:["................","................","................","................","................","......o.o.......","................","....B?B.........","................","..e....b....e...","################","################"],
+patrol:["................","................","................","................","................","......o.o.......","....B?B.........","................","................","..e....b....e...","################","################"],
 batpair:["..............","..............","..............","..............","...f......f...","..............","..............","....o.o.o.....","..............","..............","##############","##############"],
 gap4:["............","............","............","............","............","....oooo....","............","............","............","............","###....#####","###....#####"],
 reit:["...........","...........","...........","...........","...........","...........","....?E?....","...........","...........","...........","###########","###########"],
 starbox:["...........","...........","...........","...........","...........","...........","....?Z?....","...........","...........","...........","###########","###########"],
+pyramid:["....................","....................","....................","....................","....................","...........o........","..........ooo.......","..........#.........",".........###........","...e....#####....e..","####################","####################"],
+stairgap:["................","................","................","................","................","................","........oooo....",".......#........","......##........",".....###........","########....####","########....####"],
+pipes:["....................","....................","....................","....................","....................","....................","....o....o....o.....",".........#..........","....#....#....#.....","....#.e..#.e..#..e..","####################","####################"],
+crumble:["..................","..................","..................","..................","..................","....o..o..o..o....","..................","....d..d..d..d....","..................","..................","###SSSSSSSSSSSS###","##################"],
+spikecols:["....................","....................","....................","....................","..........f.........","....................","....ooo..ooo..ooo...","....................","..##...##...##......","..##SSS##SSS##SSS...","####################","####################"],
+shellrun:["....................","....................","....................","....................","....................","....................","..?B?B?B?B?.........","....................","....................","...b..b..b..b..b....","####################","####################"],
+spikeroad:["....................","....................","....................","....................","....................","...ooo.....ooo......","....................","....................","....................","..SS...SSS....e.SS..","####################","####################"],
+jetrow:["....................","....................","....................","....................","....................","....o.....o.....o...","....................","....................","....................","....j.....j.....j...","####################","####################"],
+firebar:["................","................","................","................","......ooo.......","................",".......r........","................","................",".....e........e.","################","################"],
+cannon:["......................","......................","......................","......................","......................","......................","......ooo......ooo....","......................","..................k...",".....e........k...I...","######################","######################"],
+pipeplants:["........................","........................","........................","........................","........................","....ooo.....ooo....ooo..","........................","...........Y............",".....Y.....I.....Y......",".....I...e.I.....I....e.","########################","########################"],
+sawrun:["....................","....................","....................","....................","....................","....ooo.....ooo.....","....................","....................","....................","...w..........w.....","####################","####################"],
+lakitu:["........................","........................","........................",".............l..........","........................",".....====...............","........................","..................=====.","........................","........................","########################","########################"],
 check:["......","......","......","......","......","......","......","......","......","..K...","######","######"],
 end:["..............","..............","..............","..............","..............","..............","..............","..............","..............",".......F......","##############","##############"],
 arena:["..............................","..............................","..............................","..............................","..............................","..............................","...........................G..","...........................G..","...........................G..","...............X...........G..","##############################","##############################"]
 };
 const POOLS = [
-  ["gap", "gap3", "slime", "stairs", "pillars", "plat", "spikes", "blocks", "moving", "beetle", "twoslime", "hedge", "spikejump", "patrol"],
-  ["gap3", "gap4", "slime", "pillars", "plat", "spikes", "bat", "twoslime", "spikejump", "tower", "hedge", "beetle", "moving", "fall", "vplat", "gauntlet", "patrol", "batpair"],
-  ["gap3", "gap4", "plat", "spikes", "bat", "twoslime", "spikejump", "hedge", "beetle", "moving", "fall", "vplat", "movchain", "bigplat", "spikepit", "gauntlet", "patrol", "batpair"],
-  ["gap3", "gap4", "slime", "stairs", "pillars", "plat", "spikes", "bat", "twoslime", "hedge", "beetle", "moving", "fall", "spikejump", "patrol", "tower", "batpair", "gauntlet"],
-  ["gap3", "gap4", "plat", "spikes", "bat", "twoslime", "spikejump", "hedge", "beetle", "moving", "fall", "vplat", "movchain", "bigplat", "spikepit", "gauntlet", "patrol", "batpair", "tower"]
+  ["gap", "gap3", "slime", "stairs", "pillars", "plat", "spikes", "blocks", "moving", "beetle", "twoslime", "hedge", "spikejump", "patrol", "pyramid", "stairgap", "pipes", "shellrun", "pipeplants", "cannon"],
+  ["gap3", "gap4", "slime", "pillars", "plat", "spikes", "bat", "twoslime", "spikejump", "tower", "hedge", "beetle", "moving", "fall", "vplat", "gauntlet", "patrol", "batpair", "pyramid", "stairgap", "pipes", "shellrun", "crumble", "spikecols", "spikeroad", "pipeplants", "cannon", "jetrow", "sawrun"],
+  ["gap3", "gap4", "plat", "spikes", "bat", "twoslime", "spikejump", "hedge", "beetle", "moving", "fall", "vplat", "movchain", "bigplat", "spikepit", "gauntlet", "patrol", "batpair", "stairgap", "pipes", "shellrun", "crumble", "spikecols", "spikeroad", "pipeplants", "cannon", "jetrow", "sawrun", "firebar", "lakitu"],
+  ["gap3", "gap4", "slime", "stairs", "pillars", "plat", "spikes", "bat", "twoslime", "hedge", "beetle", "moving", "fall", "spikejump", "patrol", "tower", "batpair", "gauntlet", "pyramid", "stairgap", "pipes", "crumble", "spikecols", "spikeroad", "pipeplants", "cannon", "jetrow", "sawrun", "firebar", "lakitu"],
+  ["gap3", "gap4", "plat", "spikes", "bat", "twoslime", "spikejump", "hedge", "beetle", "moving", "fall", "vplat", "movchain", "bigplat", "spikepit", "gauntlet", "patrol", "batpair", "tower", "stairgap", "pipes", "shellrun", "crumble", "spikecols", "spikeroad", "pipeplants", "cannon", "jetrow", "sawrun", "firebar", "lakitu"]
 ];
+const HZ = [["pipeplants", "cannon", "pipes"], ["pipeplants", "cannon", "jetrow", "sawrun"], ["cannon", "jetrow", "sawrun", "firebar", "lakitu", "pipeplants"], ["cannon", "jetrow", "sawrun", "firebar", "lakitu", "pipeplants"], ["jetrow", "sawrun", "firebar", "lakitu", "cannon"]];
 const SB = [["twoslime", "patrol"], ["gauntlet", "patrol"], ["gauntlet", "batpair"], ["twoslime", "gauntlet"], ["gauntlet", "patrol"]];
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -202,9 +216,9 @@ function levelSeq(idx) {
   const seq = ["start", "power"];  // Tunnel: nach dem 2. Baustein
   let last = "";
   for (let i = 0; i < n; i++) {
-    if (i === Math.floor(n / 2)) { seq.push("check"); if (idx === 1 || idx === 2) seq.push("reit"); if (w === 0) seq.push("heart"); seq.push("power"); }
-    if (i === Math.floor(n * .7) || (idx >= 2 && i === Math.floor(n * .3))) seq.push("starbox", ...SB[w]);
-    let c; do { c = pool[Math.floor(r() * pool.length)]; } while (c === last);
+    if (i === Math.floor(n / 2)) { seq.push("check"); if (idx === 1 || idx === 2) seq.push("reit"); if (w === 0) seq.push("heart"); if (r() < .3) seq.push("power"); }
+    if (i === Math.floor(n * .7)) { if (idx >= 2 && idx % 2 === 0) seq.push("starbox"); seq.push(...SB[w]); }
+    let c; do { const hz = HZ[w]; c = r() < (idx === 0 ? .15 : .33) ? hz[Math.floor(r() * hz.length)] : pool[Math.floor(r() * pool.length)]; } while (c === last);
     seq.push(c); last = c;
     if (i === 1) seq.push("tunnel");
     if (r() < (w === 0 ? .14 : .05)) seq.push("flat");
@@ -294,19 +308,26 @@ let state = "title", L = null, levelIdx = 0;
 const keys = { l: false, r: false, j: false, s: false, run: false, d: false };
 let jumpPressed = false, shootPressed = false, downPressed = false;
 
-const SOLID = "#B?MUGWZE";
+const SOLID = "#B?MUGWZEkIY";
 function solid(c) { return SOLID.includes(c); }
 
 function loadLevel(idx) {
   levelIdx = idx;
   const rows = buildLevel(idx), world = WORLDS[Math.floor(idx / 3)];
   const map = rows.map(r => r.split(""));
-  const lv = { map, w: map[0].length, world, wi: Math.floor(idx / 3), coins: [], enemies: [], plats: [], hearts: [], checks: [], tunnels: [], items: [], shots: [], goal: null, boss: null,
+  const lv = { map, w: map[0].length, world, wi: Math.floor(idx / 3), coins: [], enemies: [], plats: [], hearts: [], checks: [], tunnels: [], items: [], shots: [], goal: null, boss: null, haz: [],
     start: { x: 32, y: 120 }, particles: [], pops: [], bumps: [], totalCoins: 0, got: 0, hurt: false, time: 0, shake: 0 };
   const spd = Math.min(88, 34 + idx * 4.5);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < lv.w; x++) {
     const c = map[y][x], px = x * T, py = y * T;
-    if ("PeogbfmnvdhKFX".includes(c)) map[y][x] = ".";
+    if ("PeogbfmnvdhKFXjwl".includes(c)) map[y][x] = ".";
+    if (c === "r") map[y][x] = "U";
+    if (c === "j") lv.haz.push({ k: "jet", x: px, y: py, ph: (x * 0.7) % 3 });
+    else if (c === "r") lv.haz.push({ k: "fbar", x: px + 8, y: py + 8, ph: x * 1.3, dir: x % 2 ? 1 : -1 });
+    else if (c === "w") lv.haz.push({ k: "saw", cx: px + 8, x: px + 8, y: py + 7.5, ph: x * .9, a: 0 });
+    else if (c === "k") lv.haz.push({ k: "cannon", x: px, y: py, cd: 1 + (x % 3) * .5 });
+    else if (c === "Y") lv.haz.push({ k: "plant", x: px, y: py, ph: (x * 1.1) % 3, up: 0 });
+    else if (c === "l") lv.enemies.push({ k: "lakitu", x: px, y: py, w: 18, h: 16, hx: px, oy: py, vx: 0, vy: 0, alive: true, t: 0, th: 2 });
     if (c === "T" || c === "Q") { for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) map[y + b][x + a] = "W"; lv.tunnels.push({ x: px, y: py, k: c, used: false }); }
     if (c === "P") lv.start = { x: px + 3, y: py - 8 };
     else if (c === "o") lv.coins.push({ x: px + 3, y: py + 3, w: 10, h: 10, a: true });
@@ -484,7 +505,7 @@ function fellDown() {
 }
 function killEnemy(e, by) {
   e.alive = false; SFX.stomp();
-  const col = { slime: "#5fd35a", bat: "#a76fe0", hedge: "#a0703a", beetle: "#e0453a" }[e.k] || "#fff";
+  const col = { slime: "#5fd35a", bat: "#a76fe0", hedge: "#a0703a", beetle: "#e0453a", bullet: "#555", lakitu: "#b58cf0" }[e.k] || "#fff";
   burst(e.x + 7, e.y + 6, 10, col, 170);
 }
 function showMsg(t) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; clearTimeout(m._h); m._h = setTimeout(() => m.style.opacity = 0, 1600); }
@@ -661,6 +682,16 @@ function update(dt) {
         e.kicked += dt;
         for (const o of lv.enemies) if (o !== e && o.alive && hits(e, o)) killEnemy(o);
       }
+    } else if (e.k === "bullet") {
+      e.x += e.vx * dt; if (e.x < -40 || Math.abs(e.x - p.x) > VW + 50 || tileAt(e.x + 2, e.y + 6) === "#") e.alive = false;
+    } else if (e.k === "lakitu") {
+      const tx2 = Math.max(e.hx - 7 * T, Math.min(e.hx + 7 * T, p.x + 24));
+      e.x += Math.max(-60, Math.min(60, (tx2 - e.x) * 1.3)) * dt; e.y = e.oy + Math.sin(e.t * 2) * 4;
+      e.th -= dt;
+      if (e.th <= 0 && Math.abs(e.x - p.x) < 130) {
+        e.th = 3.4 + Math.random();
+        if (lv.enemies.filter(o => o.alive && o.k === "hedge" && o.from === e).length < 3) lv.enemies.push({ k: "hedge", from: e, x: e.x + 2, y: e.y + 14, w: 14, h: 12, vx: (p.x < e.x ? -1 : 1) * 42, vy: -70, alive: true, t: 0 });
+      }
     } else {
       e.x += e.vx * dt;
       if (e.x > e.ox + 48) e.vx = -Math.abs(e.vx);
@@ -679,6 +710,29 @@ function update(dt) {
     }
     if (stomp) { killEnemy(e); p.vy = keys.j ? -330 : -240; }
     else hurt();
+  }
+
+  // ---- Fallen: Feuerstrahl, Feuerkette, Saege, Kanone, Pflanze
+  for (const h of (lv.haz || [])) {
+    if (Math.abs(h.x - p.x) > VW + 60) continue;
+    if (h.k === "jet") {
+      const c = (lv.time + h.ph) % 3.2; h.on = c > 2.1 ? 1 : (c > 1.6 ? .35 : 0);
+      if (h.on === 1 && p.x + p.w > h.x + 3 && p.x < h.x + 13 && p.y < h.y + 16 && p.y + p.h > h.y - 40) hurt();
+    } else if (h.k === "fbar") {
+      const a = lv.time * 1.7 * h.dir + h.ph;
+      for (let i = 1; i <= 5; i++) { const bx = h.x + Math.cos(a) * i * 8.5, by = h.y + Math.sin(a) * i * 8.5; if (bx + 3.5 > p.x && bx - 3.5 < p.x + p.w && by + 3.5 > p.y && by - 3.5 < p.y + p.h) { hurt(); break; } }
+    } else if (h.k === "saw") {
+      h.x = h.cx + Math.sin(lv.time * 1.3 + h.ph) * 26; h.a += dt * 9;
+      const dx = Math.max(p.x - h.x, 0, h.x - (p.x + p.w)), dy = Math.max(p.y - h.y, 0, h.y - (p.y + p.h)); if (dx * dx + dy * dy < 64) hurt();
+    } else if (h.k === "cannon") {
+      h.cd -= dt;
+      if (h.cd <= 0 && p.x < h.x - 20 && h.x - p.x < VW * .9) { h.cd = 3.4; SFX.kick(); burst(h.x - 2, h.y + 8, 6, "#ffcc66", 80); lv.enemies.push({ k: "bullet", x: h.x - 14, y: h.y + 2, w: 14, h: 12, vx: -62 - lv.wi * 6, vy: 0, alive: true, t: 0 }); }
+    } else if (h.k === "plant") {
+      const near = Math.abs(p.x + p.w / 2 - (h.x + 8)) < 26 && p.y + p.h > h.y - 30;
+      const c = (lv.time + h.ph) % 3.4, want = near ? 0 : (c < .5 ? c / .5 : c < 1.6 ? 1 : c < 2.1 ? 1 - (c - 1.6) / .5 : 0);
+      h.up += (want - h.up) * Math.min(1, dt * 10);
+      if (h.up > .35 && p.x + p.w > h.x + 3 && p.x < h.x + 13 && p.y < h.y && p.y + p.h > h.y - 20 * h.up) hurt();
+    }
   }
 
   // ---- Endgegner
@@ -1238,8 +1292,76 @@ function drawTileAt(c, tx, ty) {
   else if (c === "=") img = tileImg("=", drawPlank);
   else if (c === "S") img = tileImg("S", drawSpike);
   else if (c === "G") img = tileImg("G", drawGate);
+  else if (c === "k") drawCannonTile(x, y + oy);
+  else if (c === "I" || c === "Y") drawPipeTile(c, x, y + oy);
   if (img) cx.drawImage(img, x - 1 / cacheScale, y + oy - 1 / cacheScale, img.width / cacheScale, img.height / cacheScale);
   if ((c === "?" || c === "Z" || c === "E" || c === "M") && ((L.time * .6 + tx * .11) % 2.2) < .35) { const k = ((L.time * .6 + tx * .11) % 2.2) / .35; cx.save(); rr(x + .3, y + oy + .3, 15.4, 15.4, 2.8); cx.clip(); cx.fillStyle = "rgba(255,255,255,.55)"; cx.beginPath(); const gx = x - 8 + k * 32; cx.moveTo(gx, y + oy); cx.lineTo(gx + 5, y + oy); cx.lineTo(gx - 3, y + oy + 16); cx.lineTo(gx - 8, y + oy + 16); cx.fill(); cx.restore(); }
+}
+
+
+// ---- Mario-artige Fallen
+function drawPipeTile(c, x, y) {
+  const lip = c === "Y";
+  cx.fillStyle = lg(y, y + 16, "#3fcf4a", "#168a2a"); cx.fillRect(x + (lip ? -1 : 1), y + (lip ? 0 : 0), lip ? 18 : 14, 16);
+  cx.fillStyle = "rgba(255,255,255,.35)"; cx.fillRect(x + (lip ? 2 : 3), y, 2.5, 16);
+  cx.fillStyle = "rgba(0,0,0,.18)"; cx.fillRect(x + (lip ? 12 : 11), y, 2.5, 16);
+  cx.strokeStyle = OL; cx.lineWidth = .8; cx.strokeRect(x + (lip ? -1 : 1), y, lip ? 18 : 14, 16);
+  if (lip) { cx.fillStyle = "#0d5a1a"; cx.fillRect(x + 1, y + 1, 14, 3); }
+}
+function drawCannonTile(x, y) {
+  rr(x + .5, y + .5, 15, 15, 3); fs(lg(y, y + 16, "#6a6f80", "#2e3240"), 1, OL);
+  cx.beginPath(); cx.arc(x + 4.5, y + 8, 3.6, 0, 7); fs("#0b0b10");
+  cx.fillStyle = "rgba(255,255,255,.3)"; cx.fillRect(x + 8, y + 2, 5, 2);
+  cx.fillStyle = "#c9ccd8"; cx.fillRect(x + 9, y + 12, 3, 1.6);
+}
+function drawBullet(e) {
+  const x = e.x, y = e.y; cx.save();
+  cx.fillStyle = "rgba(255,170,60,.55)"; cx.beginPath(); cx.moveTo(x + 14, y + 2); cx.lineTo(x + 26 + Math.sin(L.time * 40) * 2, y + 6); cx.lineTo(x + 14, y + 10); cx.fill();
+  cx.beginPath(); cx.ellipse(x + 8, y + 6, 8, 6, 0, 0, 7); fs(lg(y, y + 12, "#4a4a58", "#111118"), 1, OL);
+  cx.fillStyle = "#fff"; cx.beginPath(); cx.ellipse(x + 5, y + 4.2, 2.3, 2.6, 0, 0, 7); cx.fill();
+  cx.fillStyle = "#111"; cx.beginPath(); cx.arc(x + 4.3, y + 4.4, 1.1, 0, 7); cx.fill();
+  cx.strokeStyle = "#111"; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(x + 1.5, y + 1.2); cx.lineTo(x + 7, y + 3); cx.stroke();
+  cx.fillStyle = "#e8436b"; cx.beginPath(); cx.moveTo(x + 2, y + 7.5); cx.lineTo(x + 7, y + 8.5); cx.lineTo(x + 3.5, y + 10.5); cx.fill();
+  cx.restore();
+}
+function drawLakitu(e) {
+  const x = e.x, y = e.y, f = e.vx > 0 ? 1 : -1; cx.save();
+  cx.fillStyle = "#fff"; cx.strokeStyle = OL; cx.lineWidth = .9;
+  for (const [ox, oy, r] of [[2, 12, 6], [9, 10, 7.5], [16, 12, 6]]) { cx.beginPath(); cx.arc(x + ox, y + oy, r, 0, 7); cx.fill(); cx.stroke(); }
+  cx.beginPath(); cx.arc(x + 2, y + 12, 5.4, 0, 7); cx.arc(x + 9, y + 10, 7, 0, 7); cx.arc(x + 16, y + 12, 5.4, 0, 7); cx.fill();
+  cx.fillStyle = "#8a5ad8"; cx.beginPath(); cx.ellipse(x + 9, y + 4, 5.5, 5, 0, 0, 7); cx.fill(); cx.stroke();
+  cx.fillStyle = "#3a2a60"; cx.beginPath(); cx.moveTo(x + 4, y + 2); cx.lineTo(x + 9, y - 6); cx.lineTo(x + 14, y + 2); cx.fill();
+  cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(x + 7, y + 4, 1.6, 0, 7); cx.arc(x + 11.5, y + 4, 1.6, 0, 7); cx.fill();
+  cx.fillStyle = "#111"; cx.beginPath(); cx.arc(x + 7 + f * .5, y + 4.2, .8, 0, 7); cx.arc(x + 11.5 + f * .5, y + 4.2, .8, 0, 7); cx.fill();
+  cx.strokeStyle = "#111"; cx.lineWidth = .9; cx.beginPath(); cx.moveTo(x + 5.5, y + 2.2); cx.lineTo(x + 8, y + 3); cx.moveTo(x + 13, y + 2.2); cx.lineTo(x + 10.6, y + 3); cx.stroke();
+  cx.restore();
+}
+function drawHazards() {
+  for (const h of L.haz) {
+    if (h.k === "jet") {
+      cx.fillStyle = "#5a5f70"; cx.fillRect(h.x + 2, h.y + 10, 12, 6); cx.fillStyle = "#2e3240"; cx.fillRect(h.x + 4, h.y + 9, 8, 2); cx.strokeStyle = OL; cx.lineWidth = .7; cx.strokeRect(h.x + 2, h.y + 10, 12, 6);
+      if (h.on) {
+        const hh = (h.on === 1 ? 44 : 9) + Math.sin(L.time * 40) * 2, w = h.on === 1 ? 9 : 5;
+        const g = cx.createLinearGradient(0, h.y + 10, 0, h.y + 10 - hh); g.addColorStop(0, "#fff7a0"); g.addColorStop(.35, "#ffb43a"); g.addColorStop(1, "rgba(255,70,20,0)");
+        cx.fillStyle = g; cx.beginPath(); cx.moveTo(h.x + 8 - w / 2, h.y + 10); cx.quadraticCurveTo(h.x + 8 - w, h.y + 10 - hh * .6, h.x + 8, h.y + 10 - hh); cx.quadraticCurveTo(h.x + 8 + w, h.y + 10 - hh * .6, h.x + 8 + w / 2, h.y + 10); cx.fill();
+      }
+    } else if (h.k === "fbar") {
+      const a = L.time * 1.7 * h.dir + h.ph;
+      for (let i = 1; i <= 5; i++) { const bx = h.x + Math.cos(a) * i * 8.5, by = h.y + Math.sin(a) * i * 8.5; cx.fillStyle = "rgba(255,120,30,.35)"; cx.beginPath(); cx.arc(bx, by, 6, 0, 7); cx.fill(); cx.beginPath(); cx.arc(bx, by, 3.6, 0, 7); fs(lg(by - 4, by + 4, "#fff6a0", "#ff7a1a"), .8, "#a03000"); }
+    } else if (h.k === "saw") {
+      cx.save(); cx.translate(h.x, h.y); cx.rotate(h.a); cx.beginPath();
+      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 6.6 : 9.2; cx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      cx.closePath(); fs(lg(-9, 9, "#e8ebf5", "#7b8196"), .9, OL); cx.beginPath(); cx.arc(0, 0, 2.4, 0, 7); fs("#3a3f52", .6); cx.restore();
+    } else if (h.k === "plant" && h.up > .02) {
+      const hy = h.y + 16 - 20 * h.up; cx.save(); cx.beginPath(); cx.rect(h.x - 4, h.y - 30, 24, 30); cx.clip();
+      cx.fillStyle = "#2a9a3a"; cx.fillRect(h.x + 7, hy + 8, 3, 22);
+      cx.beginPath(); cx.arc(h.x + 8.5, hy + 5, 7.5, 0, 7); fs(lg(hy - 3, hy + 12, "#ff6a6a", "#c01a3a"), .9, OL);
+      cx.fillStyle = "#fff"; for (const [dx, dy] of [[-3.5, 1], [3, -1.5], [1, 5]]) { cx.beginPath(); cx.arc(h.x + 8.5 + dx, hy + 5 + dy, 1.5, 0, 7); cx.fill(); }
+      cx.fillStyle = "#3a0a14"; cx.beginPath(); cx.ellipse(h.x + 8.5, hy + 6, 4.5, 2.4 + Math.abs(Math.sin(L.time * 7)) * 1.8, 0, 0, 7); cx.fill();
+      cx.fillStyle = "#fff"; for (let i = -1; i <= 1; i++) { cx.beginPath(); cx.moveTo(h.x + 8.5 + i * 3 - 1, hy + 4.2); cx.lineTo(h.x + 8.5 + i * 3 + 1, hy + 4.2); cx.lineTo(h.x + 8.5 + i * 3, hy + 6.4); cx.fill(); }
+      cx.restore();
+    } else if (h.k === "cannon") { /* Kachel wird im Tile-Durchgang gezeichnet */ }
+  }
 }
 
 function render() {
@@ -1297,7 +1419,8 @@ function render() {
   for (const h of L.hearts) if (h.a) drawHeart(h.x, h.y + Math.sin(L.time * 4) * 1.5);
   for (const it of L.items) { if (it.k === "berry") drawBerry(it.x + 6, it.y + 8); else if (it.k === "star") drawStar(it.x + 6, it.y + 6, L.time); else if (it.k === "unicorn") { cx.save(); cx.translate(it.x + 6, it.y + 15); cx.scale(.55, .55); drawUnicorn(0, 0, { face: 1, step: null, time: L.time }); cx.restore(); } else drawFlower(it.x + 6, it.y + 14, L.time); }
   for (const q of L.pops) drawCoin(q.x, q.y, q.t * 6);
-  for (const e of L.enemies) if (e.alive) ({ slime: drawSlime, hedge: drawHedge, beetle: drawBeetle, bat: drawBat })[e.k](e);
+  for (const e of L.enemies) if (e.alive) ({ slime: drawSlime, hedge: drawHedge, beetle: drawBeetle, bat: drawBat, bullet: drawBullet, lakitu: drawLakitu })[e.k](e);
+  if (L.haz) drawHazards();
   if (L.boss && L.boss.alive) drawBoss(L.boss);
   // Isabel
   if (!(p.inv > 0 && Math.floor(p.inv * 12) % 2)) {
