@@ -18,12 +18,12 @@ canvas{position:fixed;inset:0;display:block}
 #controls{position:fixed;left:0;right:0;bottom:0;height:55%;display:none;pointer-events:none}
 .pad{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:bold;color:rgba(255,255,255,.85);pointer-events:auto}
 .pad.on{background:rgba(255,255,255,.38)}
-#bl{left:calc(14px + env(safe-area-inset-left))}
-#br{left:calc(202px + env(safe-area-inset-left))}
-#bj{right:calc(14px + env(safe-area-inset-right));width:100px;height:100px;background:rgba(255,90,90,.22);border-color:rgba(255,210,200,.7)}
-#brun{right:calc(134px + env(safe-area-inset-right));font-size:18px;background:rgba(80,200,255,.25);border-color:rgba(190,240,255,.85);flex-direction:column;line-height:1}
-#bd{left:calc(108px + env(safe-area-inset-left));background:rgba(120,255,140,.3);border-color:rgba(200,255,200,.9);display:none}
-#bs{right:calc(234px + env(safe-area-inset-right));background:rgba(255,200,40,.25);border-color:rgba(255,230,140,.8);display:none}
+#bl{left:calc(12px + env(safe-area-inset-left));width:80px;height:80px}
+#bd{left:calc(96px + env(safe-area-inset-left));width:80px;height:80px;background:rgba(120,255,140,.3);border-color:rgba(200,255,200,.9)}
+#br{left:calc(180px + env(safe-area-inset-left));width:80px;height:80px}
+#bj{right:calc(12px + env(safe-area-inset-right));width:104px;height:104px;bottom:calc(14px + env(safe-area-inset-bottom));background:rgba(255,90,90,.22);border-color:rgba(255,210,200,.7)}
+#brun{right:calc(126px + env(safe-area-inset-right));width:88px;height:88px;font-size:18px;background:rgba(80,200,255,.25);border-color:rgba(190,240,255,.85);flex-direction:column;line-height:1}
+#bs{right:calc(134px + env(safe-area-inset-right));bottom:calc(106px + env(safe-area-inset-bottom));width:72px;height:72px;background:rgba(255,200,40,.25);border-color:rgba(255,230,140,.8);display:none}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;background:rgba(15,25,60,.55)}
 .screen.show{display:flex}
 .title{font-size:58px;font-weight:900;letter-spacing:3px;color:#ffd23a;text-shadow:3px 3px 0 #e8436b,6px 6px 0 rgba(0,0,0,.45);line-height:1}
@@ -393,9 +393,12 @@ function moveY(o, dy, isPlayer) {
   return null;
 }
 function dust(p, n) { for (let i = 0; i < n; i++) L.particles.push({ x: p.x + p.w / 2 + (Math.random() - .5) * 8, y: p.y + p.h - 1, vx: (Math.random() - .5) * 50 - p.vx * .15, vy: -10 - Math.random() * 15, t: 0, c: L.world.kind === "cave" ? "rgba(200,180,255,.7)" : "rgba(255,255,255,.75)", s: 1.5 + Math.random(), dust: true }); }
+function puff(x, y, n, big) { for (let i = 0; i < n; i++) { const d = i % 2 ? 1 : -1; L.particles.push({ x: x + d * Math.random() * 5, y: y - Math.random() * 3, vx: d * (25 + Math.random() * (big ? 70 : 45)), vy: -6 - Math.random() * 16, t: 0, c: L.world.kind === "cave" ? "rgba(215,200,255,.85)" : "rgba(255,255,255,.88)", s: (big ? 3 : 2.2) + Math.random() * 1.6, dust: true }); } }
+function ring(x, y, n, c, sp = 110) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; L.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, c, s: 1.8 }); } }
 function burst(x, y, n, c, sp = 140) { for (let i = 0; i < n; i++) L.particles.push({ x, y, vx: (Math.random() - .5) * sp, vy: -Math.random() * sp, t: 0, c, s: 1.5 + Math.random() * 1.5 }); }
 function bump(tx, ty, c) {
   const p = L.player;
+  puff(tx * T + 8, ty * T + 16, 4, false);
   if (c === "?") {
     L.map[ty][tx] = "U"; L.got++; SFX.coin();
     L.pops.push({ x: tx * T + 8, y: ty * T - 4, vy: -180, t: 0 }); updateHud();
@@ -489,7 +492,7 @@ function setPower(p, n) {
 function hurt() {
   const p = L.player;
   if (p.inv > 0 || p.star > 0) return;
-  L.hurt = true;
+  L.hurt = true; ring(p.x + p.w / 2, p.y + p.h / 2, 10, "#ffcf5a", 120);
   if (p.ride) { rideBody(p, false); p.inv = 1.6; SFX.shrink(); burst(p.x + p.w / 2, p.y + p.h / 2, 24, "#ffd0ec", 220); showMsg("Das Einhorn ist weg!"); return; }
   if (p.power > 0) { setPower(p, 0); p.inv = 1.6; SFX.shrink(); return; }
   L.lives--; SFX.hurt(); updateHud();
@@ -507,6 +510,7 @@ function killEnemy(e, by) {
   e.alive = false; SFX.stomp();
   const col = { slime: "#5fd35a", bat: "#a76fe0", hedge: "#a0703a", beetle: "#e0453a", bullet: "#555", lakitu: "#b58cf0" }[e.k] || "#fff";
   burst(e.x + 7, e.y + 6, 10, col, 170);
+  puff(e.x + e.w / 2, e.y + e.h, 10, true); ring(e.x + e.w / 2, e.y + e.h / 2, 8, "#fff6b0", 95); if (L) L.shake = Math.max(L.shake, .07);
 }
 function showMsg(t) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; clearTimeout(m._h); m._h = setTimeout(() => m.style.opacity = 0, 1600); }
 
@@ -542,7 +546,7 @@ function update(dt) {
   if (Math.abs(p.vx) > max) { if (p.ground) p.vx -= Math.sign(p.vx) * fric * dt; if (Math.abs(p.vx) < max) p.vx = Math.sign(p.vx) * max; }
   if (jumpPressed) { p.buffer = .14; jumpPressed = false; }
   p.buffer -= dt; p.coyote -= dt; p.inv -= dt; if (p.star > 0) { p.star -= dt; if (Math.random() < dt * 25) L.particles.push({ x: p.x + Math.random() * p.w, y: p.y + Math.random() * p.h, vx: (Math.random() - .5) * 40, vy: -30 - Math.random() * 40, t: 0, c: "hsl(" + (Math.random() * 360 | 0) + ",100%,70%)", s: 1.2 + Math.random() }); if (p.star <= 0) { p.star = 0; startMusic(); } } p.shootT -= dt; p.flash -= dt; p.squash = Math.max(0, p.squash - dt * 4);
-  if (p.buffer > 0 && p.coyote > 0) { p.vy = (Math.abs(p.vx) > 135 ? -395 : -355) * (p.ride ? 1.14 : 1); p.buffer = 0; p.coyote = 0; p.ground = false; p.onPlat = null; SFX.jump(); }
+  if (p.buffer > 0 && p.coyote > 0) { p.vy = (Math.abs(p.vx) > 135 ? -395 : -355) * (p.ride ? 1.14 : 1); p.buffer = 0; p.coyote = 0; p.ground = false; p.onPlat = null; SFX.jump(); puff(p.x + p.w / 2, p.y + p.h, 4, false); }
   if (!keys.j && p.vy < -130) p.vy = -130;
   p.vy = Math.min(430, p.vy + 950 * dt);
   // ---- Schießen
@@ -594,7 +598,7 @@ function update(dt) {
   const oldBot = p.y + p.h;
   const res = moveY(p, p.vy * dt, true);
   p.ground = false; p.onPlat = null;
-  if (res === "down") { if (p.vy > 260) { p.squash = 1; dust(p, 6); } if (p.pound) { p.pound = false; L.shake = .2; SFX.bump(); } p.vy = 0; p.ground = true; }
+  if (res === "down") { if (p.vy > 260) { p.squash = 1; dust(p, 6); puff(p.x + p.w / 2, p.y + p.h, p.vy > 380 ? 8 : 4, p.vy > 380); } if (p.pound) { p.pound = false; L.shake = .2; SFX.bump(); } p.vy = 0; p.ground = true; }
   else if (res === "up") p.vy = 30;
   if (p.vy >= 0) for (const m of lv.plats) {
     if (m.k === "d" && m.gone > 0) continue;
@@ -616,8 +620,8 @@ function update(dt) {
   if (p.y > MAPH + 40) return fellDown();
 
   // ---- Sammeln
-  for (const c of lv.coins) if (c.a && hits(p, c)) { c.a = false; lv.got++; SFX.coin(); updateHud(); burst(c.x + 5, c.y + 5, 6, "#ffd23a", 90); }
-  for (const h of lv.hearts) if (h.a && hits(p, h)) { h.a = false; if (lv.lives < 5) lv.lives++; SFX.heart(); updateHud(); }
+  for (const c of lv.coins) if (c.a && hits(p, c)) { c.a = false; lv.got++; SFX.coin(); updateHud(); burst(c.x + 5, c.y + 5, 6, "#ffd23a", 90); ring(c.x + 5, c.y + 5, 6, "#fff3a0", 55); }
+  for (const h of lv.hearts) if (h.a && hits(p, h)) { h.a = false; if (lv.lives < 5) lv.lives++; SFX.heart(); updateHud(); ring(h.x + 6, h.y + 6, 10, "#ff8aa8", 90); burst(h.x + 6, h.y + 6, 8, "#ffd0e0", 120); }
   for (const k of lv.checks) if (!k.on && hits(p, k)) { k.on = true; lv.respawn = { x: k.x, y: k.y + 8 }; SFX.check(); }
   if (lv.goal && hits(p, lv.goal)) return winLevel();
 
@@ -645,7 +649,7 @@ function update(dt) {
     }
     if (hits(p, it)) {
       it.gone = true;
-      if (it.k === "star") { p.star = 15; SFX.sun(); showMsg("Sternenkraft!"); startMusic(); burst(it.x + 6, it.y + 6, 20, "#fff3a0", 200); continue; }
+      if (it.k === "star") { p.star = 15; SFX.sun(); showMsg("Sternenkraft!"); startMusic(); burst(it.x + 6, it.y + 6, 20, "#fff3a0", 200); ring(it.x + 6, it.y + 6, 16, "#ffe36a", 160); continue; }
       if (it.k === "unicorn") { rideBody(p, true); p.flash = .6; SFX.sun(); showMsg("Ein Einhorn! Knopf Sog halten"); burst(it.x + 6, it.y + 6, 24, "#ffd0ec", 220); continue; }
       if (it.k === "berry") { if (p.power === 0) setPower(p, 1); SFX.grow(); showMsg("Isabel ist groß!"); }
       else { setPower(p, 2); SFX.sun(); showMsg("Sonnenkraft! Drück ✹"); }
