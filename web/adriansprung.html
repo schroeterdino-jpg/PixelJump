@@ -198,7 +198,7 @@ function shoot(tx, ty) {
 function update(dt) {
   S.t += dt; P.t += dt; cd = Math.max(0, cd - dt); P.talk = Math.max(0, P.talk - dt); P.sq = Math.max(0, P.sq - dt);
   if (S.mode !== "play") return;
-  if (!S.dead) { if (tiltAct()) { const g = TILT.g, a = Math.abs(g) < 2.5 ? 0 : (Math.abs(g) - 2.5) * Math.sign(g); P.tx += Math.max(-1, Math.min(1, a / 22)) * 520 * dt; }
+  if (!S.dead) { if (tiltAct()) { const g = TILT.g, a = Math.abs(g) < 4 ? 0 : (Math.abs(g) - 4) * Math.sign(g); P.tx += Math.max(-1, Math.min(1, a / 31)) * 430 * dt; }
     if (keys.l) { P.tx -= 300 * dt; P.face = -1; } if (keys.r) { P.tx += 300 * dt; P.face = 1; }
     const px = P.x; P.x += (P.tx - P.x) * (1 - Math.exp(-dt * 11)); if (P.x - px > .4) P.face = 1; else if (px - P.x > .4) P.face = -1; }
   if (P.x < -8) { P.x += 416; P.tx += 416; } else if (P.x > 408) { P.x -= 416; P.tx -= 416; }
