@@ -29,6 +29,8 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 
 /** Isabels Spielewelt: die Spiele liegen in der App. Internet nur für die Update-Prüfung. */
 public class MainActivity extends Activity {
@@ -38,6 +40,7 @@ public class MainActivity extends Activity {
     private static final String QUELLE = "https://api.github.com/repos/schroeterdino-jpg/PixelJump/releases/latest";
     private String apkUrl = null;
     private volatile boolean laedt = false;
+    private TextToSpeech tts; private volatile boolean ttsOk = false; private volatile String aktSprache = ""; private volatile String stdSprache = "ru";
 
     @Override
     protected void onCreate(Bundle s) {
@@ -54,15 +57,36 @@ public class MainActivity extends Activity {
         st.setDomStorageEnabled(true);
         st.setMediaPlaybackRequiresUserGesture(false);
         web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) {
+                // Standard-Sprache je Spielgruppe: Hubert = Polnisch, Conrad = Deutsch, sonst Russisch
+                setRequestedOrientation((url.contains("huehnerflow") || url.contains("adriansprung")) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                stdSprache = url.contains("/hubert/") ? "pl" : url.contains("/conrad/") ? "de" : "ru";
+            }
+        });
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void beenden() { runOnUiThread(() -> finish()); }
             @JavascriptInterface public int version() { return eigeneVersion(); }
             @JavascriptInterface public void pruefen() { new Thread(MainActivity.this::updatePruefen).start(); }
+            @JavascriptInterface public boolean sprechen(String t, float hoehe) { return sprechenL(t, hoehe, stdSprache); }
+            @JavascriptInterface public boolean sprechenL(String t, float hoehe, String sprache) {
+                if (!ttsOk) return false;
+                if (!sprache.equals(aktSprache)) {
+                    int r = tts.setLanguage(new Locale(sprache, sprache.toUpperCase()));
+                    if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return false;
+                    aktSprache = sprache;
+                }
+                tts.setPitch(hoehe); tts.setSpeechRate(1.05f);
+                tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "h"); return true; }
             @JavascriptInterface public void installieren() { runOnUiThread(MainActivity.this::updateStarten); }
         }, "PJ");
         IntentFilter f = new IntentFilter(FERTIG);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(fertig, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(fertig, f);
+        tts = new TextToSpeech(this, st2 -> {
+            if (st2 != TextToSpeech.SUCCESS) return;
+            int r = tts.setLanguage(new Locale("ru", "RU"));
+            ttsOk = true; aktSprache = (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED) ? "ru" : "";
+        });
         web.loadUrl("file:///android_asset/web/index.html");
         vollbild();
     }
@@ -150,7 +174,7 @@ public class MainActivity extends Activity {
     };
 
     @Override
-    protected void onDestroy() { try { unregisterReceiver(fertig); } catch (Exception e) { } super.onDestroy(); }
+    protected void onDestroy() { try { unregisterReceiver(fertig); } catch (Exception e) { } try { tts.shutdown(); } catch (Exception e) { } try { web.loadUrl("about:blank"); web.destroy(); } catch (Exception e) { } super.onDestroy(); }
 
     private void vollbild() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -174,7 +198,7 @@ public class MainActivity extends Activity {
     protected void onPause() { super.onPause(); web.evaluateJavascript("window.pjPause&&pjPause()", null); web.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() { super.onResume(); web.onResume(); web.evaluateJavascript("window.pjResume&&pjResume()", null); }
 
     @Override
     @SuppressWarnings("deprecation")

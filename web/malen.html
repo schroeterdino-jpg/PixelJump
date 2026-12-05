@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Malen nach Zahlen</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Trebuchet MS",Verdana,sans-serif;color:#4a2a3a;background:linear-gradient(#ffe6f2,#e4ecff)}
+.scr{position:absolute;inset:0;display:none;overflow:auto}
+.scr.on{display:block}
+h1{margin:14px 0 4px;text-align:center;font-size:30px;color:#ff5a9a;text-shadow:0 2px 0 #fff,0 0 8px #fff}
+.sub{text-align:center;font-size:14px;margin-bottom:10px;opacity:.8}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2.5px solid #4a2a3a;border-radius:16px;padding:12px 18px;font:bold 17px "Trebuchet MS";color:#fff;background:#3fc77a;box-shadow:0 4px 0 rgba(74,42,58,.35);cursor:pointer;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(74,42,58,.35)}
+.btn.b2{background:#8a7aff}.btn.b3{background:#ffb03a}.btn.sm{padding:7px 12px;font-size:14px;border-radius:12px}
+.btn.wh{background:#fff;color:#4a2a3a;text-shadow:none}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px}
+.sec{margin:14px 16px 4px;font-weight:bold;font-size:16px}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 16px 16px}
+.th{position:relative;width:116px;background:#fff;border:2px solid rgba(74,42,58,.3);border-radius:12px;padding:4px;text-align:center;font-size:12px;font-weight:bold}
+.th img{width:100%;height:84px;object-fit:cover;border-radius:8px;display:block}
+.th .x{position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:12px;background:#ff6a7a;color:#fff;border:2px solid #fff;font-size:13px;line-height:20px}
+#home .top{position:absolute;left:10px;top:10px}
+/* Einrichtung */
+#setup .wrap{display:flex;gap:16px;padding:10px 16px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+#prev{max-width:260px;max-height:200px;border-radius:12px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.opts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.opt{width:118px;background:#fff;border:3px solid rgba(74,42,58,.25);border-radius:14px;padding:6px;text-align:center;font-weight:bold;font-size:14px;cursor:pointer}
+.opt.sel{border-color:#ff5a9a;background:#fff3f8;box-shadow:0 0 0 3px #ffc2dc}
+.opt canvas{width:100%;height:78px;border-radius:8px;display:block;background:#eee;object-fit:contain}
+.opt small{display:block;font-weight:normal;font-size:11px;opacity:.8;margin-top:2px}
+/* Warten */
+#busy{display:none;position:absolute;inset:0;background:rgba(255,240,248,.92);z-index:9;align-items:center;justify-content:center;flex-direction:column;font-size:20px;font-weight:bold}
+#busy.on{display:flex}
+.spin{font-size:54px;animation:sp 1.2s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* Malen */
+#paint{overflow:hidden}
+#pwrap{position:absolute;inset:0;display:flex}
+#cvbox{position:relative;flex:1;overflow:hidden;touch-action:none;background:#f3eefa}
+#cv{position:absolute;left:0;top:0;touch-action:none}
+#bar{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+#prog{flex:1;height:26px;background:rgba(255,255,255,.9);border:2px solid #4a2a3a;border-radius:13px;position:relative;overflow:hidden;min-width:70px}
+#progf{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7ae08a,#3fc77a);width:0}
+#progt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;white-space:nowrap;line-height:1}
+.ib{width:42px;height:42px;border-radius:12px;border:2px solid #4a2a3a;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(74,42,58,.3);cursor:pointer}
+.ib:active{transform:translateY(2px)}
+#pal{background:#fff;display:flex;gap:6px;padding:6px;overflow:auto;border-left:2px solid rgba(74,42,58,.2);align-content:flex-start}
+@media (orientation:landscape){#pwrap{flex-direction:row}#pal{width:112px;flex-wrap:wrap;flex-direction:row}}
+@media (orientation:portrait){#pwrap{flex-direction:column}#pal{height:76px;flex-wrap:nowrap;border-left:0;border-top:2px solid rgba(74,42,58,.2)}}
+.chip{position:relative;flex:0 0 44px;width:44px;height:44px;border-radius:22px;border:2.5px solid #4a2a3a;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:15px;cursor:pointer}
+.chip.sel{transform:scale(1.15);box-shadow:0 0 0 3px #fff,0 0 0 6px #ff5a9a}
+.chip.ok::after{content:"✓";position:absolute;right:-4px;bottom:-4px;background:#3fc77a;color:#fff;width:18px;height:18px;border-radius:9px;font-size:12px;line-height:18px;text-align:center;border:2px solid #fff}
+#done{display:none;position:absolute;inset:0;background:rgba(40,20,50,.75);z-index:8;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+#done.on{display:flex}
+#done img{max-width:86vw;max-height:62vh;border:6px solid #fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#done .t{color:#fff;font-size:26px;font-weight:bold;text-shadow:0 2px 6px #000}
+#view{display:none;position:absolute;inset:0;background:rgba(40,20,50,.85);z-index:8;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+#view.on{display:flex}
+#view img{max-width:92vw;max-height:78vh;border:6px solid #fff;border-radius:10px}
+#toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#4a2a3a;color:#fff;padding:8px 16px;border-radius:14px;font-weight:bold;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10;white-space:nowrap}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:9}
+</style>
+</head>
+<body>
+<!-- Start -->
+<div id="home" class="scr on">
+  <div class="top"><span class="btn wh sm" id="toMenu">🏠 Menü</span></div>
+  <h1>🎨 Malen nach Zahlen</h1>
+  <div class="sub">Aus deinem Foto wird ein Malbild – Farbe wählen und Felder antippen</div>
+  <div class="row"><span class="btn" id="pick">📷 Foto wählen</span><span class="btn b3" id="sample">🖼 Beispielbild</span></div>
+  <div id="wipS" class="sec">✏️ Weitermalen</div><div id="wip" class="thumbs"></div>
+  <div id="galS" class="sec">🖼 Meine fertigen Bilder</div><div id="gal" class="thumbs"></div>
+  <input type="file" id="file" accept="image/*" style="display:none">
+</div>
+<!-- Einrichtung -->
+<div id="setup" class="scr">
+  <div class="row" style="justify-content:space-between;margin:10px 12px 0"><span class="btn wh sm" id="setBack">◀ Zurück</span><b style="font-size:18px;align-self:center">Wie soll dein Bild werden?</b><span style="width:80px"></span></div>
+  <div class="wrap">
+    <img id="prev" alt="">
+    <div>
+      <div class="sec" style="margin:4px 0">Stil</div>
+      <div class="opts" id="styles"></div>
+      <div class="sec" style="margin:10px 0 4px">Schwierigkeit</div>
+      <div class="opts" id="levels"></div>
+      <div class="row"><span class="btn" id="go" style="font-size:20px;padding:12px 30px">Los geht's! 🎨</span></div>
+    </div>
+  </div>
+</div>
+<!-- Malen -->
+<div id="paint" class="scr">
+  <div id="pwrap">
+    <div id="cvbox"><canvas id="cv"></canvas>
+      <div id="bar">
+        <div class="ib" id="pBack" title="Zurück">🏠</div>
+        <div id="prog"><div id="progf"></div><div id="progt">0 %</div></div>
+        <div class="ib" id="hint" title="Tipp">💡</div>
+        <div class="ib" id="eye" title="Vorschau">👁</div>
+        <div class="ib" id="zin">➕</div>
+        <div class="ib" id="zout">➖</div>
+      </div>
+    </div>
+    <div id="pal"></div>
+  </div>
+  <div id="done"><div class="t">🎉 Fertig gemalt! 🎉</div><img id="doneImg" alt=""><div class="row"><span class="btn" id="doneOk">Super! 🏠</span></div></div>
+</div>
+<div id="view"><img id="viewImg" alt=""><div class="row"><span class="btn wh" id="viewClose">Schließen</span></div></div>
+<div id="busy"><div class="spin">🎨</div><div id="busyT">Malbild wird gemacht …</div></div>
+<div id="toast"></div>
+<canvas id="fx"></canvas>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// ---------- Ton
+let AC = null, soundOn = true; try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .06, when = 0) { if (!soundOn || !AC) return; const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); }
+const sFill = () => tone(700 + Math.random() * 300, .09, "triangle", .05);
+const sWrong = () => tone(180, .15, "square", .04);
+const sColor = () => [784, 988, 1175].forEach((f, i) => tone(f, .14, "triangle", .05, i * .08));
+const sWin = () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .22, "triangle", .07, i * .12));
+const sTap = () => tone(600, .05, "triangle", .04);
+document.addEventListener("pointerdown", audio, true);
+function toast(t) { const e = $("toast"); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 1600); }
+function show(id) { document.querySelectorAll(".scr").forEach(s => s.classList.toggle("on", s.id === id)); if (id === "home") renderHome(); }
+const busy = (on, t) => { $("busy").classList.toggle("on", on); if (t) $("busyT").textContent = t; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+// ---------- Speicher
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
+function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+
+// ---------- Stile und Stufen
+const STYLES = [{ id: "foto", name: "📸 Foto", d: "dein echtes Foto" }, { id: "comic", name: "💥 Comic", d: "Tusche-Linien, Rasterpunkte" }, { id: "oel", name: "🖌 Ölgemälde", d: "wie vom Künstler gemalt" }];
+const LEVELS = [{ id: "leicht", name: "😊 Leicht", d: "ca. 70 Felder · 8 Farben", res: 300, K: 8, target: 70 },
+{ id: "mittel", name: "🙂 Mittel", d: "ca. 300 Felder · 14 Farben", res: 420, K: 14, target: 300 },
+{ id: "schwer", name: "🤯 Schwer", d: "ca. 1000 Felder · 24 Farben", res: 680, K: 24, target: 1000, mf: 1 }];
+let srcImg = null, selStyle = "comic", selLevel = "mittel";
+
+// ---------- Bildverarbeitung
+function grab(img, res) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = res / Math.max(iw, ih);
+  const w = Math.max(8, Math.round(iw * k)), h = Math.max(8, Math.round(ih * k));
+  const cc = document.createElement("canvas"); cc.width = w; cc.height = h; const g = cc.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, N = w * h, R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N);
+  for (let i = 0; i < N; i++) { R[i] = d[i * 4]; G[i] = d[i * 4 + 1]; B[i] = d[i * 4 + 2]; }
+  return { w, h, R, G, B };
+}
+function blur(im, r) {
+  const { w, h } = im; for (const ch of ["R", "G", "B"]) { const a = im[ch], t = new Float32Array(a.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += a[y * w + xx]; n++; } } t[y * w + x] = s / n; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += t[yy * w + x]; n++; } } a[y * w + x] = s / n; } }
+}
+function kuwahara(im, r) {
+  const { w, h } = im, W1 = w + 1, N1 = W1 * (h + 1);
+  const L = new Float64Array(N1), L2 = new Float64Array(N1), IR = new Float64Array(N1), IG = new Float64Array(N1), IB = new Float64Array(N1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, l = .3 * im.R[i] + .59 * im.G[i] + .11 * im.B[i], j = (y + 1) * W1 + x + 1;
+    L[j] = l + L[j - 1] + L[j - W1] - L[j - W1 - 1]; L2[j] = l * l + L2[j - 1] + L2[j - W1] - L2[j - W1 - 1];
+    IR[j] = im.R[i] + IR[j - 1] + IR[j - W1] - IR[j - W1 - 1]; IG[j] = im.G[i] + IG[j - 1] + IG[j - W1] - IG[j - W1 - 1]; IB[j] = im.B[i] + IB[j - 1] + IB[j - W1] - IB[j - W1 - 1]; }
+  const S = (A, x0, y0, x1, y1) => A[(y1 + 1) * W1 + x1 + 1] - A[y0 * W1 + x1 + 1] - A[(y1 + 1) * W1 + x0] + A[y0 * W1 + x0];
+  const R = new Float32Array(w * h), G = new Float32Array(w * h), B = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let best = 1e18, br = 0, bg = 0, bb = 0;
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x0 = Math.max(0, dx < 0 ? x - r : x), x1 = Math.min(w - 1, dx < 0 ? x : x + r), y0 = Math.max(0, dy < 0 ? y - r : y), y1 = Math.min(h - 1, dy < 0 ? y : y + r);
+      const n = (x1 - x0 + 1) * (y1 - y0 + 1), m = S(L, x0, y0, x1, y1) / n, v = S(L2, x0, y0, x1, y1) / n - m * m;
+      if (v < best) { best = v; br = S(IR, x0, y0, x1, y1) / n; bg = S(IG, x0, y0, x1, y1) / n; bb = S(IB, x0, y0, x1, y1) / n; }
+    }
+    const i = y * w + x; R[i] = br; G[i] = bg; B[i] = bb;
+  }
+  im.R = R; im.G = G; im.B = B;
+}
+function adjust(im, sat, con, warm) {
+  for (let i = 0; i < im.R.length; i++) { let r = im.R[i], g = im.G[i], b = im.B[i]; const l = .3 * r + .59 * g + .11 * b;
+    r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat; r = (r - 128) * con + 128; g = (g - 128) * con + 128; b = (b - 128) * con + 128;
+    if (warm) { r = r * 1.05 + 8; g = g * 1.01 + 3; b = b * .9; }
+    im.R[i] = Math.max(0, Math.min(255, r)); im.G[i] = Math.max(0, Math.min(255, g)); im.B[i] = Math.max(0, Math.min(255, b)); }
+}
+function stylize(im, style, res) {
+  if (style === "foto") { if (res < 600) blur(im, 1); adjust(im, 1.1, 1.03); }
+  else if (style === "comic") { kuwahara(im, Math.max(2, Math.round(res / 220))); adjust(im, 1.55, 1.18); }
+  else { kuwahara(im, Math.max(3, Math.round(res / (res > 600 ? 130 : 85)))); if (res < 600) kuwahara(im, 2); adjust(im, 1.2, 1.05, true); }
+}
+function kmeans(im, K) {
+  const N = im.R.length, step = Math.max(1, Math.floor(N / 16000)), S = [];
+  for (let i = 0; i < N; i += step) S.push([im.R[i], im.G[i], im.B[i]]);
+  const C = [S[(Math.random() * S.length) | 0].slice()], D = new Float64Array(S.length).fill(1e18);
+  const d2 = (a, b) => { const dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2]; return 2 * dr * dr + 4 * dg * dg + 3 * db * db; };
+  while (C.length < K) { let tot = 0; const last = C[C.length - 1]; for (let i = 0; i < S.length; i++) { D[i] = Math.min(D[i], d2(S[i], last)); tot += D[i]; } let t = Math.random() * tot, k = 0; for (; k < S.length - 1; k++) { t -= D[k]; if (t <= 0) break; } C.push(S[k].slice()); }
+  const A = new Int32Array(S.length);
+  for (let it = 0; it < 12; it++) {
+    for (let i = 0; i < S.length; i++) { let b = 0, bd = 1e18; for (let k = 0; k < K; k++) { const d = d2(S[i], C[k]); if (d < bd) { bd = d; b = k; } } A[i] = b; }
+    const sum = C.map(() => [0, 0, 0, 0]); for (let i = 0; i < S.length; i++) { const s = sum[A[i]]; s[0] += S[i][0]; s[1] += S[i][1]; s[2] += S[i][2]; s[3]++; }
+    sum.forEach((s, k) => { if (s[3]) C[k] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; else C[k] = S[(Math.random() * S.length) | 0].slice(); });
+  }
+  const c = new Uint8Array(N); for (let i = 0; i < N; i++) { const p = [im.R[i], im.G[i], im.B[i]]; let b = 0, bd = 1e18; for (let k = 0; k < K; k++) { const d = d2(p, C[k]); if (d < bd) { bd = d; b = k; } } c[i] = b; }
+  return { pal: C.map(x => x.map(v => Math.round(v))), c };
+}
+function modeFilter(c, w, h, K) {
+  const o = new Uint8Array(c), cnt = new Uint8Array(K);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { cnt.fill(0); let b = c[y * w + x], bn = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = c[(y + dy) * w + x + dx]; if (++cnt[v] > bn) { bn = cnt[v]; b = v; } } if (bn >= 5) o[y * w + x] = b; }
+  c.set(o);
+}
+function cc(c, w, h) {
+  const N = w * h, reg = new Int32Array(N).fill(-1), st = new Int32Array(N), sizes = []; let n = 0;
+  for (let i = 0; i < N; i++) { if (reg[i] >= 0) continue; const col = c[i]; let sp = 0, sz = 0; st[sp++] = i; reg[i] = n;
+    while (sp) { const p = st[--sp]; sz++; const x = p % w, y = (p - x) / w;
+      if (x > 0 && reg[p - 1] < 0 && c[p - 1] === col) { reg[p - 1] = n; st[sp++] = p - 1; } if (x < w - 1 && reg[p + 1] < 0 && c[p + 1] === col) { reg[p + 1] = n; st[sp++] = p + 1; }
+      if (y > 0 && reg[p - w] < 0 && c[p - w] === col) { reg[p - w] = n; st[sp++] = p - w; } if (y < h - 1 && reg[p + w] < 0 && c[p + w] === col) { reg[p + w] = n; st[sp++] = p + w; } }
+    sizes.push(sz); n++; }
+  return { reg, sizes, n };
+}
+function mergeSmall(c, w, h, minSize) {
+  const { reg, sizes, n } = cc(c, w, h), tally = new Map();
+  const add = (r, col) => { let m = tally.get(r); if (!m) tally.set(r, m = new Map()); m.set(col, (m.get(col) || 0) + 1); };
+  for (let p = 0; p < w * h; p++) { const r = reg[p]; if (sizes[r] >= minSize) continue; const x = p % w;
+    if (x > 0 && reg[p - 1] !== r) add(r, c[p - 1]); if (x < w - 1 && reg[p + 1] !== r) add(r, c[p + 1]); if (p >= w && reg[p - w] !== r) add(r, c[p - w]); if (p + w < w * h && reg[p + w] !== r) add(r, c[p + w]); }
+  const nc = new Int16Array(n).fill(-1); tally.forEach((m, r) => { let b = -1, bn = -1; m.forEach((v, k) => { if (v > bn) { bn = v; b = k; } }); nc[r] = b; });
+  for (let p = 0; p < w * h; p++) { const v = nc[reg[p]]; if (v >= 0) c[p] = v; }
+  return n;
+}
+async function makePicture(img, style, lv, note) {
+  const L = LEVELS.find(l => l.id === lv);
+  note && note("Foto wird vorbereitet …"); await tick();
+  const im = grab(img, L.res); stylize(im, style, L.res);
+  note && note("Farben werden gesucht …"); await tick();
+  const { pal, c } = kmeans(im, L.K);
+  const { w, h } = im; modeFilter(c, w, h, L.K); if (!L.mf) modeFilter(c, w, h, L.K);
+  note && note("Felder werden gezählt …"); await tick();
+  const orig = c.slice(); let fac = L.mf ? .07 : .12;
+  for (let tries = 0; tries < 4; tries++) {
+    c.set(orig); let minSize = Math.max(3, (w * h) / L.target * fac), n = 0;
+    for (let it = 0; it < 18; it++) { const r = cc(c, w, h); n = r.n; let mn = 1e9; for (const z of r.sizes) if (z < mn) mn = z; if (n <= L.target * 1.1 && mn >= minSize) break; mergeSmall(c, w, h, minSize); if (n > L.target * 1.1) minSize *= 1.25; if (it % 3 === 2) await tick(); }
+    if (n >= L.target * .8 || fac < .02) break; fac /= 2;
+  }
+  // ungenutzte Farben entfernen, nach Helligkeit sortieren
+  const used = new Set(c); const keep = [...used].sort((a, b) => lum(pal[a]) - lum(pal[b])), map = new Uint8Array(256); keep.forEach((k, i) => map[k] = i);
+  for (let i = 0; i < c.length; i++) c[i] = map[c[i]];
+  const art = await makeArt(img, style, note);
+  const sketch = makeSketch(artBase(img, 1000).cv);
+  return { w, h, pal: keep.map(k => pal[k]), c, style, level: lv, art, artURL: art.toDataURL("image/jpeg", .8), sketch, sketchURL: sketch.toDataURL("image/jpeg", .7) };
+}
+const lum = p => .3 * p[0] + .59 * p[1] + .11 * p[2];
+
+// ---------- Künstler: macht aus dem Foto ein echtes Kunstwerk
+function artBase(img, res) { const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = res / Math.max(iw, ih), w = Math.round(iw * k), h = Math.round(ih * k); const cc2 = document.createElement("canvas"); cc2.width = w; cc2.height = h; const g = cc2.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, h); return { cv: cc2, g, w, h }; }
+function blurred(src, w, h, r) { const t = document.createElement("canvas"); t.width = w; t.height = h; const g = t.getContext("2d"); if (r > .3) g.filter = "blur(" + r + "px)"; g.drawImage(src, 0, 0); return g.getImageData(0, 0, w, h).data; }
+function toneUp(d, sat, con, warm) { for (let i = 0; i < d.length; i += 4) { let r = d[i], g = d[i + 1], b = d[i + 2]; const l = .3 * r + .59 * g + .11 * b; r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat; r = (r - 128) * con + 128; g = (g - 128) * con + 128; b = (b - 128) * con + 128; if (warm) { r += 6; b -= 8; } d[i] = r; d[i + 1] = g; d[i + 2] = b; } }
+async function artOil(img, note) {
+  const { cv: src, g: sg, w, h } = artBase(img, 1200);
+  const sd = sg.getImageData(0, 0, w, h); toneUp(sd.data, 1.08, 1.1, false); sg.putImageData(sd, 0, 0);
+  const out = document.createElement("canvas"); out.width = w; out.height = h; const g = out.getContext("2d");
+  const hc = document.createElement("canvas"); hc.width = w; hc.height = h; const hg = hc.getContext("2d");
+  hg.fillStyle = "#808080"; hg.fillRect(0, 0, w, h);
+  g.filter = "blur(" + Math.round(w / 50) + "px)"; g.drawImage(src, 0, 0); g.filter = "none";
+  for (const c of [g, hg]) { c.lineCap = "round"; c.lineJoin = "round"; }
+  const m = Math.max(w, h), radii = [m / 28, m / 55, m / 100, m / 180, m / 380].map(r => Math.max(1.6, r)), Ts = [-1, 26, 24, 22, 30];
+  const orig = sg.getImageData(0, 0, w, h).data, ph = Math.random() * 6, flow = (x, y) => .6 + Math.sin(x * .006 + ph) * .7 + Math.cos(y * .005 - ph) * .7;
+  for (let li = 0; li < radii.length; li++) {
+    note && note("Der Künstler malt … " + Math.round(li / radii.length * 100) + " %"); await tick();
+    const R = radii[li], last = li === radii.length - 1, ref = last ? orig : blurred(src, w, h, R * .6), cur = g.getImageData(0, 0, w, h).data, T = Ts[li];
+    const L = (x, y) => { x = Math.max(0, Math.min(w - 1, x | 0)); y = Math.max(0, Math.min(h - 1, y | 0)); const i = (y * w + x) * 4; return .3 * ref[i] + .59 * ref[i + 1] + .11 * ref[i + 2]; };
+    const dif = (a, i, b, j) => Math.abs(a[i] - b[j]) + Math.abs(a[i + 1] - b[j + 1]) + Math.abs(a[i + 2] - b[j + 2]);
+    const step = Math.max(2, Math.round(R)), strokes = [], maxL = [12, 12, 10, 8, 3][li], minL = li < 2 ? 2 : 1;
+    for (let gy = 0; gy < h; gy += step) for (let gx = 0; gx < w; gx += step) {
+      let sum = 0, n = 0, best = -1, bx = gx, by = gy;
+      for (let y = gy; y < Math.min(h, gy + step); y++) for (let x = gx; x < Math.min(w, gx + step); x++) { const i = (y * w + x) * 4, e = dif(ref, i, cur, i); sum += e; n++; if (e > best) { best = e; bx = x; by = y; } }
+      if (T >= 0 && (last ? best < 75 : sum / n <= T && best < T * 4)) continue;
+      const i0 = (by * w + bx) * 4, col = [ref[i0], ref[i0 + 1], ref[i0 + 2]], pts = [[bx, by]];
+      let x = bx, y = by, ldx = 0, ldy = 0;
+      for (let k = 1; k < maxL; k++) {
+        const gxv = L(x + 1, y) - L(x - 1, y), gyv = L(x, y + 1) - L(x, y - 1);
+        let dx, dy;
+        if (Math.hypot(gxv, gyv) < 3) { const a = flow(x, y); dx = Math.cos(a); dy = Math.sin(a); }
+        else { dx = -gyv; dy = gxv; const mm = Math.hypot(dx, dy); dx /= mm; dy /= mm; }
+        if (ldx * dx + ldy * dy < 0) { dx = -dx; dy = -dy; }
+        if (k > 1) { dx = dx * .55 + ldx * .45; dy = dy * .55 + ldy * .45; const m2 = Math.hypot(dx, dy) || 1; dx /= m2; dy /= m2; }
+        x += dx * R; y += dy * R; ldx = dx; ldy = dy;
+        if (x < 0 || y < 0 || x >= w || y >= h) break;
+        const i = ((y | 0) * w + (x | 0)) * 4;
+        if (k > minL && (Math.abs(ref[i] - col[0]) + Math.abs(ref[i + 1] - col[1]) + Math.abs(ref[i + 2] - col[2])) > dif(ref, i, cur, i) + 6) break;
+        if (Math.abs(ref[i] - col[0]) + Math.abs(ref[i + 1] - col[1]) + Math.abs(ref[i + 2] - col[2]) > 60) break;
+        pts.push([x, y]);
+      }
+      if (pts.length === 1) { const a = flow(bx, by); pts.push([bx + Math.cos(a) * R * .6, by + Math.sin(a) * R * .6]); }
+      strokes.push({ pts, col, R });
+    }
+    for (let i = strokes.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [strokes[i], strokes[j]] = [strokes[j], strokes[i]]; }
+    for (const s of strokes) {
+      const P = s.pts, path = (c, ox, oy) => { c.beginPath(); c.moveTo(P[0][0] + ox, P[0][1] + oy); for (let k = 1; k < P.length - 1; k++) c.quadraticCurveTo(P[k][0] + ox, P[k][1] + oy, (P[k][0] + P[k + 1][0]) / 2 + ox, (P[k][1] + P[k + 1][1]) / 2 + oy); const l = P[P.length - 1]; c.lineTo(l[0] + ox, l[1] + oy); };
+      const j = (Math.random() - .5) * 8, [r, gg, b] = s.col, lw = s.R * 2 * (.8 + Math.random() * .3);
+      g.globalAlpha = .95; g.strokeStyle = `rgb(${r + j | 0},${gg + j | 0},${b + j | 0})`; g.lineWidth = lw; path(g, 0, 0); g.stroke();
+      // Pinselhaare: Höhe und leichte Farbunterschiede quer zum Strich
+      const e = P[P.length - 1], dx = e[0] - P[0][0], dy = e[1] - P[0][1], dl = Math.hypot(dx, dy) || 1, px = -dy / dl, py = dx / dl;
+      const hv = 118 + Math.random() * 40 | 0; hg.globalAlpha = 1; hg.strokeStyle = `rgb(${hv},${hv},${hv})`; hg.lineWidth = lw; path(hg, 0, 0); hg.stroke();
+      if (s.R > 2.2) {
+        const nb = Math.min(7, Math.max(3, s.R / 1.5 | 0));
+        for (let q = 0; q < nb; q++) {
+          const o = (Math.random() - .5) * lw * .85, v = hv + (Math.random() - .5) * 70 | 0;
+          hg.lineWidth = Math.max(.8, s.R * .18); hg.strokeStyle = `rgb(${v},${v},${v})`; path(hg, px * o, py * o); hg.stroke();
+          if (q < 4) { const cj = (Math.random() - .5) * 34; g.globalAlpha = .3; g.lineWidth = Math.max(.8, s.R * .2); g.strokeStyle = `rgb(${r + cj | 0},${gg + cj | 0},${b + cj | 0})`; path(g, px * o, py * o); g.stroke(); }
+        }
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  note && note("Firnis und Leinwand …"); await tick();
+  const id = g.getImageData(0, 0, w, h), d = id.data, H = hg.getImageData(0, 0, w, h).data;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const p = y * w + x, sh = (H[(p - w - 1) * 4] - H[(p + w + 1) * 4]) * .45;
+    const weave = (((x >> 1) + (y >> 1)) & 1 ? 2 : -2), vx = x / w - .5, vy = y / h - .5, vig = 1 - (vx * vx + vy * vy) * .4;
+    const spec = sh > 14 ? (sh - 14) * .8 : 0, add = sh + weave + spec;
+    d[p * 4] = (d[p * 4] + add + 2) * vig; d[p * 4 + 1] = (d[p * 4 + 1] + add) * vig; d[p * 4 + 2] = (d[p * 4 + 2] + add - 3) * vig;
+  }
+  g.putImageData(id, 0, 0);
+  return out;
+}
+async function artComic(img, note) {
+  note && note("Der Zeichner zeichnet …"); await tick();
+  const res = 1000, im = grab(img, res), w = im.w, h = im.h; kuwahara(im, 4); await tick(); kuwahara(im, 3); await tick(); blur(im, 1); adjust(im, 1.18, 1.06); await tick();
+  // Farbflächen: Farbe glätten, Helligkeit in 4 Stufen (Cel-Shading)
+  const out = document.createElement("canvas"); out.width = w; out.height = h; const g = out.getContext("2d"), id = g.createImageData(w, h), d = id.data;
+  for (let p = 0; p < w * h; p++) {
+    let r = im.R[p], gg = im.G[p], b = im.B[p]; const l = .3 * r + .59 * gg + .11 * b + 1;
+    const ss = (e, c) => { const x = Math.max(0, Math.min(1, (l - e + c) / (2 * c))); return x * x * (3 - 2 * x); };
+    const t = 50 + 70 * ss(80, 22) + 60 * ss(150, 22) + 50 * ss(210, 18), k = Math.max(.8, Math.min(1.25, t / l));
+    r *= k; gg *= k; b *= k;
+    d[p * 4] = r; d[p * 4 + 1] = gg; d[p * 4 + 2] = b; d[p * 4 + 3] = 255;
+  }
+  g.putImageData(id, 0, 0); await tick();
+  // Rasterpunkte in Schatten
+  const sh = g.getImageData(0, 0, w, h), sd = sh.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, l = .3 * sd[i] + .59 * sd[i + 1] + .11 * sd[i + 2]; if (l > 85) continue;
+    const u = (x + y) % 8 - 4, v = (x - y + 800) % 8 - 4, rad = (85 - l) / 85 * 2.4;
+    if (u * u + v * v < rad * rad) { sd[i] *= .55; sd[i + 1] *= .55; sd[i + 2] *= .6; }
+  }
+  g.putImageData(sh, 0, 0); await tick();
+  // saubere Tusche-Linien (aus dem geglätteten Bild)
+  const sk = makeSketch(artBase(img, 1000).cv), lk = document.createElement("canvas"); lk.width = w; lk.height = h; const lg = lk.getContext("2d"); lg.drawImage(sk, 0, 0, w, h);
+  const L = lg.getImageData(0, 0, w, h), ld = L.data;
+  for (let i = 0; i < ld.length; i += 4) { const v = ld[i], a = v < 140 ? 255 : v < 205 ? (205 - v) * 3.9 : 0; ld[i] = ld[i + 1] = 18; ld[i + 2] = 28; ld[i + 3] = a; }
+  lg.putImageData(L, 0, 0); g.drawImage(lk, 0, 0);
+  g.strokeStyle = "#14101c"; g.lineWidth = 10; g.strokeRect(0, 0, w, h);
+  return out;
+}
+function toImageData(im) { const id = new ImageData(im.w, im.h), d = id.data; for (let p = 0; p < im.w * im.h; p++) { d[p * 4] = im.R[p]; d[p * 4 + 1] = im.G[p]; d[p * 4 + 2] = im.B[p]; d[p * 4 + 3] = 255; } return id; }
+async function artFoto(img) { const A = artBase(img, 1000), d = A.g.getImageData(0, 0, A.w, A.h); toneUp(d.data, 1.1, 1.05); A.g.putImageData(d, 0, 0); return A.cv; }
+// Bleistift-Zeichnung des Bildes (für noch nicht ausgemalte Stellen)
+function makeSketch(art) {
+  const k = Math.min(1, 1000 / Math.max(art.width, art.height)), w = Math.round(art.width * k), h = Math.round(art.height * k);
+  const gray = document.createElement("canvas"); gray.width = w; gray.height = h; const gg = gray.getContext("2d");
+  gg.filter = "grayscale(1)"; gg.drawImage(art, 0, 0, w, h); gg.filter = "none";
+  const G = gg.getImageData(0, 0, w, h).data, B1 = blurred(gray, w, h, 1.3), B2 = blurred(gray, w, h, 2.2), B3 = blurred(gray, w, h, 14);
+  const out = document.createElement("canvas"); out.width = w; out.height = h; const og = out.getContext("2d"), id = og.createImageData(w, h), d = id.data;
+  for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+    const e = (B1[i] - .985 * B2[i]) / 255, line = e >= 0 ? 1 : 1 + Math.tanh(e * 55);
+    const dodge = Math.min(1, G[i] / Math.max(1, B3[i]) ), shade = .78 + .22 * Math.pow(dodge, 2.2);
+    let v = 255 * Math.min(line, 1) * shade; v = 255 - (255 - v) * .72;
+    const grain = ((p * 2654435761) >>> 24) / 255 * 10 - 5; v = Math.max(0, Math.min(255, v + ((255 - v) > 20 ? grain : 0)));
+    d[i] = v; d[i + 1] = v * .99; d[i + 2] = v * .97; d[i + 3] = 255;
+  }
+  og.putImageData(id, 0, 0); return out;
+}
+const makeArt = (img, style, note) => style === "oel" ? artOil(img, note) : style === "comic" ? artComic(img, note) : artFoto(img);
+
+// ---------- Malbild aufbauen
+let P = null; // aktuelles Bild
+function build(pic, filledBits) {
+  const { w, h, c } = pic, N = w * h, { reg, sizes, n } = cc(c, w, h);
+  const rc = new Uint8Array(n); for (let p = 0; p < N; p++) rc[reg[p]] = c[p];
+  const start = new Int32Array(n + 1); for (let r = 0; r < n; r++) start[r + 1] = start[r] + sizes[r];
+  const fillp = start.slice(0, n), pix = new Int32Array(N); for (let p = 0; p < N; p++) pix[fillp[reg[p]]++] = p;
+  // Abstand zum Rand -> Platz für Zahl
+  const D = new Float32Array(N);
+  for (let p = 0; p < N; p++) { const x = p % w, y = (p - x) / w, r = reg[p]; D[p] = (x === 0 || y === 0 || x === w - 1 || y === h - 1 || reg[p - 1] !== r || reg[p + 1] !== r || reg[p - w] !== r || reg[p + w] !== r) ? .5 : 1e9; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (x > 0) D[p] = Math.min(D[p], D[p - 1] + 1); if (y > 0) D[p] = Math.min(D[p], D[p - w] + 1); if (x > 0 && y > 0) D[p] = Math.min(D[p], D[p - w - 1] + 1.414); if (x < w - 1 && y > 0) D[p] = Math.min(D[p], D[p - w + 1] + 1.414); }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const p = y * w + x; if (x < w - 1) D[p] = Math.min(D[p], D[p + 1] + 1); if (y < h - 1) D[p] = Math.min(D[p], D[p + w] + 1); if (x < w - 1 && y < h - 1) D[p] = Math.min(D[p], D[p + w + 1] + 1.414); if (x > 0 && y < h - 1) D[p] = Math.min(D[p], D[p + w - 1] + 1.414); }
+  const lx = new Float32Array(n), ly = new Float32Array(n), ld = new Float32Array(n);
+  for (let p = 0; p < N; p++) { const r = reg[p]; if (D[p] > ld[r]) { ld[r] = D[p]; lx[r] = p % w + .5; ly[r] = Math.floor(p / w) + .5; } }
+  const filled = new Uint8Array(n); if (filledBits) for (let r = 0; r < n; r++) filled[r] = (filledBits[r >> 3] >> (r & 7)) & 1;
+  const byCol = pic.pal.map(() => []); for (let r = 0; r < n; r++) byCol[rc[r]].push(r);
+  P = { ...pic, reg, n, rc, start, pix, lx, ly, ld, filled, byCol, sel: -1, done: 0 };
+  P.done = filled.reduce((a, b) => a + b, 0);
+  // Ebenen
+  P.fillC = document.createElement("canvas"); P.fillC.width = w; P.fillC.height = h; P.fg = P.fillC.getContext("2d"); P.img = P.fg.createImageData(w, h);
+  const d = P.img.data; for (let p = 0; p < N; p++) { const r = reg[p], col = filled[r] ? pic.pal[rc[r]] : [255, 255, 255]; d[p * 4] = col[0]; d[p * 4 + 1] = col[1]; d[p * 4 + 2] = col[2]; d[p * 4 + 3] = 255; }
+  P.fg.putImageData(P.img, 0, 0);
+  P.maskC = document.createElement("canvas"); P.maskC.width = w; P.maskC.height = h; P.mg = P.maskC.getContext("2d"); P.mimg = P.mg.createImageData(w, h);
+  for (let p = 0; p < N; p++) if (filled[reg[p]]) P.mimg.data[p * 4 + 3] = 255;
+  P.mg.putImageData(P.mimg, 0, 0);
+  if (!P.art) P.art = flatArt();
+  P.sketch = pic.sketch || makeSketch(P.art); P.sketchURL = pic.sketchURL;
+  P.revC = document.createElement("canvas"); P.revC.width = P.art.width; P.revC.height = P.art.height; P.rg = P.revC.getContext("2d"); updateReveal();
+  const SC = Math.max(2, Math.min(4, Math.floor(2400 / Math.max(w, h)))); P.SC = SC;
+  P.lineC = document.createElement("canvas"); P.lineC.width = w * SC; P.lineC.height = h * SC; const lg = P.lineC.getContext("2d");
+  lg.strokeStyle = pic.style === "comic" ? "#1a1018" : pic.style === "oel" ? "rgba(110,80,60,.75)" : "rgba(70,60,80,.7)"; lg.lineWidth = pic.style === "comic" ? SC * .55 : Math.max(1, SC * .28); lg.lineCap = "round"; lg.beginPath();
+  for (let y = 0; y < h; y++) { let run = -1; for (let x = 0; x <= w; x++) { const e = x < w && y < h - 1 && reg[y * w + x] !== reg[(y + 1) * w + x]; if (e && run < 0) run = x; if (!e && run >= 0) { lg.moveTo(run * SC, (y + 1) * SC); lg.lineTo(x * SC, (y + 1) * SC); run = -1; } } }
+  for (let x = 0; x < w - 1; x++) { let run = -1; for (let y = 0; y <= h; y++) { const e = y < h && reg[y * w + x] !== reg[y * w + x + 1]; if (e && run < 0) run = y; if (!e && run >= 0) { lg.moveTo((x + 1) * SC, run * SC); lg.lineTo((x + 1) * SC, y * SC); run = -1; } } }
+  lg.stroke(); lg.strokeStyle = lg.strokeStyle; lg.lineWidth = SC * .6; lg.strokeRect(0, 0, w * SC, h * SC);
+  return P;
+}
+function flatArt() { const t = document.createElement("canvas"); t.width = P.w; t.height = P.h; const tg = t.getContext("2d"), id = tg.createImageData(P.w, P.h); for (let p = 0; p < P.w * P.h; p++) { const col = P.pal[P.rc[P.reg[p]]]; id.data[p * 4] = col[0]; id.data[p * 4 + 1] = col[1]; id.data[p * 4 + 2] = col[2]; id.data[p * 4 + 3] = 255; } tg.putImageData(id, 0, 0); return t; }
+function updateReveal() { const g = P.rg, W2 = P.revC.width, H2 = P.revC.height; g.globalCompositeOperation = "copy"; g.drawImage(P.art, 0, 0, W2, H2); g.globalCompositeOperation = "destination-in"; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(P.maskC, 0, 0, W2, H2); g.globalCompositeOperation = "source-over"; }
+function setMask(r) { const d = P.mimg.data; for (let k = P.start[r]; k < P.start[r + 1]; k++) d[P.pix[k] * 4 + 3] = 255; }
+function setRegion(r, col) { const d = P.img.data; for (let k = P.start[r]; k < P.start[r + 1]; k++) { const p = P.pix[k]; d[p * 4] = col[0]; d[p * 4 + 1] = col[1]; d[p * 4 + 2] = col[2]; } }
+const HI = [214, 232, 255], WHITE = [255, 255, 255];
+function selectColor(k) {
+  if (P.sel >= 0) for (const r of P.byCol[P.sel]) if (!P.filled[r]) setRegion(r, WHITE);
+  P.sel = k; for (const r of P.byCol[k]) if (!P.filled[r]) setRegion(r, HI);
+  P.fg.putImageData(P.img, 0, 0); sTap(); renderPal(); draw();
+}
+function finalCanvas(withLines) {
+  const cc2 = document.createElement("canvas"), k = Math.max(1, Math.round(900 / Math.max(P.w, P.h))); cc2.width = P.w * k; cc2.height = P.h * k; const g = cc2.getContext("2d");
+  const t = document.createElement("canvas"); t.width = P.w; t.height = P.h; const tg = t.getContext("2d"), id = tg.createImageData(P.w, P.h);
+  for (let p = 0; p < P.w * P.h; p++) { const col = P.pal[P.rc[P.reg[p]]]; id.data[p * 4] = col[0]; id.data[p * 4 + 1] = col[1]; id.data[p * 4 + 2] = col[2]; id.data[p * 4 + 3] = 255; }
+  tg.putImageData(id, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(t, 0, 0, cc2.width, cc2.height);
+  if (withLines) { g.globalAlpha = P.style === "comic" ? 1 : .25; g.drawImage(P.lineC, 0, 0, cc2.width, cc2.height); }
+  return cc2;
+}
+
+// ---------- Zeichnen und Ansicht
+const cv = $("cv"), ctx = cv.getContext("2d"), box = $("cvbox");
+let V = { s: 1, ox: 0, oy: 0, s0: 1 }, dpr = 1, peek = false, pulse = null;
+function resize() { if (!P) return; dpr = Math.min(3, devicePixelRatio || 1); const W = box.clientWidth, H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; const s0 = Math.min(W / P.w, (H - 50) / P.h) * .96; if (!V.init || Math.abs(V.s0 - s0) > 1e-6) { const was = V.init; V.s0 = s0; if (!was) { V.s = s0; V.ox = (W - P.w * s0) / 2; V.oy = 50 + (H - 50 - P.h * s0) / 2; V.init = true; } } clampV(); draw(); }
+addEventListener("resize", () => setTimeout(resize, 60));
+function clampV() { const W = box.clientWidth, H = box.clientHeight; V.s = Math.max(V.s0 * .9, Math.min(V.s0 * 16, V.s)); const iw = P.w * V.s, ih = P.h * V.s; V.ox = Math.min(W * .6, Math.max(W * .4 - iw, V.ox)); V.oy = Math.min(H * .6, Math.max(H * .4 - ih, V.oy)); }
+let drawQ = false;
+function draw() { if (drawQ) return; drawQ = true; requestAnimationFrame(() => { drawQ = false; drawNow(); }); }
+function drawNow() {
+  if (!P) return; const W = box.clientWidth, H = box.clientHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "#f3eefa"; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(V.ox, V.oy); ctx.scale(V.s, V.s);
+  ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(3 / V.s, 4 / V.s, P.w, P.h);
+  ctx.imageSmoothingEnabled = V.s < 3; ctx.imageSmoothingQuality = "high";
+  if (peek) { ctx.imageSmoothingEnabled = true; ctx.drawImage(P.art, 0, 0, P.w, P.h); ctx.restore(); return; }
+  ctx.drawImage(P.fillC, 0, 0);
+  ctx.imageSmoothingEnabled = true; const allDone = P.done === P.n;
+  if (!allDone) { ctx.globalCompositeOperation = "multiply"; ctx.drawImage(P.sketch, 0, 0, P.w, P.h); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = .45; ctx.drawImage(P.lineC, 0, 0, P.w, P.h); ctx.globalAlpha = 1; }
+  ctx.drawImage(P.revC, 0, 0, P.w, P.h);
+  ctx.restore();
+  // Zahlen
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const x0 = -V.ox / V.s, y0 = -V.oy / V.s, x1 = (W - V.ox) / V.s, y1 = (H - V.oy) / V.s;
+  for (let r = 0; r < P.n; r++) {
+    if (P.filled[r]) continue; const lx = P.lx[r], ly = P.ly[r]; if (lx < x0 || lx > x1 || ly < y0 || ly > y1) continue;
+    const num = P.rc[r] + 1, fs = Math.min(22, P.ld[r] * V.s * (num > 9 ? 1.1 : 1.4)); if (fs < 7) continue;
+    const on = P.rc[r] === P.sel, X = V.ox + lx * V.s, Y = V.oy + ly * V.s;
+    ctx.font = "bold " + Math.max(9, fs) + "px system-ui, Roboto, Arial, sans-serif"; ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(2.5, fs * .22); ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.strokeText(num, X, Y);
+    ctx.fillStyle = on ? "#0b3bd1" : "#3a2f45"; ctx.fillText(num, X, Y);
+  }
+  if (pulse) { const t = (performance.now() - pulse.t) / 1500; if (t < 1) { ctx.strokeStyle = "rgba(255,80,150," + (1 - t) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(V.ox + pulse.x * V.s, V.oy + pulse.y * V.s, 14 + t * 30, 0, 7); ctx.stroke(); draw(); } else pulse = null; }
+}
+function renderPal() {
+  const el = $("pal"); el.innerHTML = "";
+  P.pal.forEach((col, k) => {
+    const left = P.byCol[k].filter(r => !P.filled[r]).length, d = document.createElement("div");
+    d.className = "chip" + (k === P.sel ? " sel" : "") + (left === 0 ? " ok" : ""); d.style.background = `rgb(${col})`; d.style.color = lum(col) > 140 ? "#3a2a3a" : "#fff";
+    d.textContent = k + 1; d.onclick = () => selectColor(k); el.appendChild(d);
+  });
+  const sel = el.querySelector(".sel"); if (sel) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function progress() { const p = P.done / P.n; $("progf").style.width = (p * 100) + "%"; $("progt").textContent = P.done + " / " + P.n + "  ·  " + Math.floor(p * 100) + " %"; }
+function tapAt(sx, sy) {
+  const gx = Math.floor((sx - V.ox) / V.s), gy = Math.floor((sy - V.oy) / V.s); if (gx < 0 || gy < 0 || gx >= P.w || gy >= P.h) return;
+  const r = P.reg[gy * P.w + gx]; if (P.filled[r]) return;
+  if (P.sel < 0) { toast("Wähle zuerst eine Farbe 👉"); return; }
+  if (P.rc[r] !== P.sel) { sWrong(); if (navigator.vibrate) navigator.vibrate(25); toast("Das ist die " + (P.rc[r] + 1) + " – du hast die " + (P.sel + 1)); return; }
+  P.filled[r] = 1; P.done++; setRegion(r, P.pal[P.rc[r]]); P.fg.putImageData(P.img, 0, 0); setMask(r); P.mg.putImageData(P.mimg, 0, 0); updateReveal(); sFill(); sparkle(sx, sy, P.pal[P.rc[r]]);
+  progress(); draw(); saveSoon();
+  if (P.byCol[P.sel].every(q => P.filled[q])) { sColor(); toast("Farbe " + (P.sel + 1) + " fertig! ✓"); const nx = P.pal.findIndex((c, k) => P.byCol[k].some(q => !P.filled[q])); renderPal(); if (nx >= 0) setTimeout(() => selectColor(nx), 500); }
+  if (P.done === P.n) setTimeout(finish, 600);
+}
+function hint() {
+  if (P.sel < 0) { toast("Wähle zuerst eine Farbe 👉"); return; }
+  const list = P.byCol[P.sel].filter(r => !P.filled[r]); if (!list.length) return;
+  const W = box.clientWidth, H = box.clientHeight, r = list.reduce((a, b) => P.ld[b] > P.ld[a] ? b : a);
+  const target = Math.max(V.s, Math.min(V.s0 * 16, 18 / Math.max(.8, P.ld[r])));
+  const from = { ...V }, to = { s: target, ox: W / 2 - P.lx[r] * target, oy: H / 2 - P.ly[r] * target }, t0 = performance.now();
+  (function an() { const t = Math.min(1, (performance.now() - t0) / 450), e = t * (2 - t); V.s = from.s + (to.s - from.s) * e; V.ox = from.ox + (to.ox - from.ox) * e; V.oy = from.oy + (to.oy - from.oy) * e; drawNow(); if (t < 1) requestAnimationFrame(an); else { clampV(); pulse = { x: P.lx[r], y: P.ly[r], t: performance.now() }; draw(); } })();
+  sTap();
+}
+function zoomAt(f, cx, cy) { const ns = Math.max(V.s0 * .9, Math.min(V.s0 * 16, V.s * f)), k = ns / V.s; V.ox = cx - (cx - V.ox) * k; V.oy = cy - (cy - V.oy) * k; V.s = ns; clampV(); draw(); }
+
+// ---------- Gesten
+const pts = new Map(); let gest = null;
+box.addEventListener("pointerdown", e => { if (e.target !== cv) return; cv.setPointerCapture(e.pointerId); const r = box.getBoundingClientRect(); pts.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top, sx: e.clientX - r.left, sy: e.clientY - r.top });
+  if (pts.size === 1) gest = { moved: false, ox: V.ox, oy: V.oy }; else if (pts.size === 2) { const [a, b] = [...pts.values()]; gest = { moved: true, pinch: true, d: Math.hypot(a.x - b.x, a.y - b.y), s: V.s, ox: V.ox, oy: V.oy, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; } });
+box.addEventListener("pointermove", e => { const q = pts.get(e.pointerId); if (!q) return; const r = box.getBoundingClientRect(); q.x = e.clientX - r.left; q.y = e.clientY - r.top;
+  if (gest && gest.pinch && pts.size >= 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const ns = Math.max(V.s0 * .9, Math.min(V.s0 * 16, gest.s * d / gest.d)), k = ns / gest.s; V.s = ns; V.ox = mx - (gest.mx - gest.ox) * k; V.oy = my - (gest.my - gest.oy) * k; clampV(); draw(); }
+  else if (gest && pts.size === 1) { const dx = q.x - q.sx, dy = q.y - q.sy; if (Math.hypot(dx, dy) > 9) gest.moved = true; if (gest.moved) { V.ox = gest.ox + dx; V.oy = gest.oy + dy; clampV(); draw(); } } });
+function up(e) { const q = pts.get(e.pointerId); if (!q) return; pts.delete(e.pointerId); if (gest && !gest.moved && pts.size === 0) tapAt(q.x, q.y); if (pts.size === 0) gest = null; else if (pts.size === 1) { const o = [...pts.values()][0]; o.sx = o.x; o.sy = o.y; gest = { moved: true, ox: V.ox, oy: V.oy }; } }
+box.addEventListener("pointerup", up); box.addEventListener("pointercancel", e => { pts.delete(e.pointerId); if (!pts.size) gest = null; });
+box.addEventListener("wheel", e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$("zin").onclick = () => zoomAt(1.5, box.clientWidth / 2, box.clientHeight / 2);
+$("zout").onclick = () => zoomAt(1 / 1.5, box.clientWidth / 2, box.clientHeight / 2);
+$("hint").onclick = hint;
+const eye = $("eye"); eye.onpointerdown = () => { peek = true; draw(); }; ["pointerup", "pointerleave", "pointercancel"].forEach(t => eye.addEventListener(t, () => { if (peek) { peek = false; draw(); } }));
+eye.onclick = () => { if (!peek) toast("Gedrückt halten für die Vorschau"); };
+
+// ---------- Effekte
+const fx = $("fx"), fg = fx.getContext("2d"); let parts = [], fxOn = false;
+function fxSize() { fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener("resize", fxSize); fxSize();
+function sparkle(x, y, col) { const r = box.getBoundingClientRect(); for (let i = 0; i < 10; i++) { const a = Math.random() * 7; parts.push({ x: x + r.left, y: y + r.top, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 - 60, t: .6, c: `rgb(${col})`, s: 3 + Math.random() * 3 }); } runFx(); }
+function confetti() { for (let i = 0; i < 160; i++) parts.push({ x: Math.random() * innerWidth, y: -Math.random() * innerHeight * .6, vx: (Math.random() - .5) * 60, vy: 80 + Math.random() * 120, t: 4, c: ["#ff5a9a", "#ffd23a", "#3fc77a", "#6cc8ff", "#a06aff"][i % 5], s: 5, rot: Math.random() * 6 }); runFx(); }
+let fxLast = 0;
+function runFx() { if (fxOn) return; fxOn = true; fxLast = performance.now(); requestAnimationFrame(fxLoop); }
+function fxLoop(now) { const dt = Math.min(.05, (now - fxLast) / 1000); fxLast = now; fg.clearRect(0, 0, fx.width, fx.height);
+  for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; fg.save(); fg.globalAlpha = Math.max(0, Math.min(1, p.t * 2)); fg.fillStyle = p.c; fg.translate(p.x, p.y); if (p.rot !== undefined) { p.rot += dt * 5; fg.rotate(p.rot); fg.fillRect(-4, -2.5, 8, 5); } else { fg.beginPath(); fg.arc(0, 0, p.s, 0, 7); fg.fill(); } fg.restore(); }
+  parts = parts.filter(p => p.t > 0 && p.y < innerHeight + 20); if (parts.length) requestAnimationFrame(fxLoop); else { fxOn = false; fg.clearRect(0, 0, fx.width, fx.height); } }
+
+// ---------- Speichern
+let saveH = 0;
+function saveSoon() { clearTimeout(saveH); saveH = setTimeout(saveNow, 700); }
+function thumb(src, k = 150) { const t = document.createElement("canvas"), s = k / Math.max(P.w, P.h); t.width = Math.round(P.w * s); t.height = Math.round(P.h * s); const g = t.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, t.width, t.height); return t.toDataURL("image/jpeg", .75); }
+function saveNow() {
+  if (!P || !P.id) return; clearTimeout(saveH);
+  const bits = new Uint8Array((P.n + 7) >> 3); for (let r = 0; r < P.n; r++) if (P.filled[r]) bits[r >> 3] |= 1 << (r & 7);
+  const ok = LS.set("malen-bild-" + P.id, { w: P.w, h: P.h, pal: P.pal, style: P.style, level: P.level, c: b64(P.c), f: b64(bits), art: P.artURL, sk: P.sketchURL });
+  const list = LS.get("malen-liste", []).filter(x => x.id !== P.id);
+  list.unshift({ id: P.id, pct: Math.floor(P.done / P.n * 100), level: P.level, thumb: thumb(P.fillC) }); LS.set("malen-liste", list);
+  if (!ok) toast("Speicher voll – lösche ein altes Bild");
+}
+function finish() {
+  saveNow(); sWin(); confetti();
+  const big = P.art, url = P.artURL || big.toDataURL("image/jpeg", .85); $("doneImg").src = url; $("done").classList.add("on");
+  const gal = LS.get("malen-galerie", []); gal.unshift({ id: P.id, img: thumbBig(big), style: P.style, level: P.level, n: P.n }); while (gal.length > 24) gal.pop();
+  if (!LS.set("malen-galerie", gal)) { gal.pop(); LS.set("malen-galerie", gal); }
+  LS.del("malen-bild-" + P.id); LS.set("malen-liste", LS.get("malen-liste", []).filter(x => x.id !== P.id));
+}
+function thumbBig(src) { const t = document.createElement("canvas"), s = 520 / Math.max(src.width, src.height); t.width = Math.round(src.width * s); t.height = Math.round(src.height * s); t.getContext("2d").drawImage(src, 0, 0, t.width, t.height); return t.toDataURL("image/jpeg", .82); }
+$("doneOk").onclick = () => { $("done").classList.remove("on"); P = null; show("home"); };
+
+// ---------- Startseite
+function renderHome() {
+  const wip = LS.get("malen-liste", []), gal = LS.get("malen-galerie", []);
+  $("wipS").style.display = wip.length ? "" : "none"; $("galS").style.display = gal.length ? "" : "none";
+  const LN = { leicht: "😊", mittel: "🙂", schwer: "🤯" };
+  $("wip").innerHTML = ""; wip.forEach(x => { const d = document.createElement("div"); d.className = "th"; d.innerHTML = `<img src="${x.thumb}"><div>${LN[x.level] || ""} ${x.pct} %</div><div class="x">✖</div>`; d.onclick = e => { if (e.target.classList.contains("x")) { if (confirm("Dieses Bild löschen?")) { LS.del("malen-bild-" + x.id); LS.set("malen-liste", LS.get("malen-liste", []).filter(q => q.id !== x.id)); renderHome(); } return; } openSaved(x.id); }; $("wip").appendChild(d); });
+  $("gal").innerHTML = ""; gal.forEach((x, i) => { const d = document.createElement("div"); d.className = "th"; d.innerHTML = `<img src="${x.img}"><div>${x.n} Felder</div><div class="x">✖</div>`; d.onclick = e => { if (e.target.classList.contains("x")) { if (confirm("Aus der Galerie löschen?")) { const g = LS.get("malen-galerie", []); g.splice(i, 1); LS.set("malen-galerie", g); renderHome(); } return; } $("viewImg").src = x.img; $("view").classList.add("on"); }; $("gal").appendChild(d); });
+}
+$("viewClose").onclick = () => $("view").classList.remove("on");
+function startPaint() { show("paint"); V = { s: 1, ox: 0, oy: 0, s0: 1 }; renderPal(); progress(); requestAnimationFrame(() => { resize(); if (P.sel < 0) { const k = P.pal.findIndex((c, k) => P.byCol[k].some(q => !P.filled[q])); if (k >= 0) selectColor(k); } }); }
+async function openSaved(id) {
+  const s = LS.get("malen-bild-" + id); if (!s) return; busy(true, "Bild wird geladen …"); await tick(); await tick();
+  const ld = u => new Promise(r => { if (!u) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
+  const art = await ld(s.art), sketch = await ld(s.sk);
+  build({ w: s.w, h: s.h, pal: s.pal, style: s.style, level: s.level, c: unb64(s.c), art, artURL: s.art, sketch, sketchURL: s.sk }, unb64(s.f)); P.id = id; busy(false); startPaint();
+}
+$("toMenu").onclick = () => { location.href = "index.html"; };
+$("pick").onclick = () => $("file").click();
+$("file").onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { srcImg = img; openSetup(); }; img.onerror = () => toast("Das Bild ließ sich nicht öffnen"); img.src = URL.createObjectURL(f); e.target.value = ""; };
+$("sample").onclick = () => { const s = sampleImage(); const img = new Image(); img.onload = () => { srcImg = img; openSetup(); }; img.src = s; };
+function sampleImage() {
+  const c = document.createElement("canvas"); c.width = 640; c.height = 480; const g = c.getContext("2d");
+  let q = g.createLinearGradient(0, 0, 0, 300); q.addColorStop(0, "#5ab0ff"); q.addColorStop(1, "#cfeaff"); g.fillStyle = q; g.fillRect(0, 0, 640, 480);
+  g.fillStyle = "#ffd23a"; g.beginPath(); g.arc(520, 90, 50, 0, 7); g.fill();
+  g.fillStyle = "#fff"; for (const [x, y] of [[120, 80], [160, 70], [200, 85], [330, 120], [370, 110]]) { g.beginPath(); g.arc(x, y, 30, 0, 7); g.fill(); }
+  g.fillStyle = "#6fcf64"; g.beginPath(); g.ellipse(160, 420, 320, 150, 0, 0, 7); g.fill(); g.fillStyle = "#4fb34a"; g.beginPath(); g.ellipse(520, 440, 300, 150, 0, 0, 7); g.fill();
+  g.fillStyle = "#ff8a6a"; g.fillRect(250, 240, 150, 120); g.fillStyle = "#c0392b"; g.beginPath(); g.moveTo(235, 245); g.lineTo(325, 170); g.lineTo(415, 245); g.fill();
+  g.fillStyle = "#7a4a2a"; g.fillRect(305, 300, 40, 60); g.fillStyle = "#bfe8ff"; g.fillRect(265, 265, 34, 30); g.fillRect(351, 265, 34, 30);
+  g.fillStyle = "#8a5a3a"; g.fillRect(90, 250, 26, 110); g.fillStyle = "#3fa04a"; g.beginPath(); g.arc(103, 230, 60, 0, 7); g.fill(); g.fillStyle = "#ff4a6a"; for (const [x, y] of [[80, 210], [120, 240], [100, 190], [135, 205]]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }
+  for (let i = 0; i < 9; i++) { const x = 440 + i * 22, y = 390 + (i % 3) * 14; g.fillStyle = "#2a8a3a"; g.fillRect(x - 1, y, 3, 26); g.fillStyle = ["#ff5a9a", "#ffd23a", "#a06aff"][i % 3]; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 7, y + Math.sin(k * 1.26) * 7, 5, 0, 7); g.fill(); } g.fillStyle = "#fff6a0"; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
+  return c.toDataURL("image/png");
+}
+// ---------- Einrichtung
+function openSetup() {
+  $("prev").src = srcImg.src; show("setup");
+  const st = $("styles"); st.innerHTML = "";
+  STYLES.forEach(s => { const d = document.createElement("div"); d.className = "opt" + (s.id === selStyle ? " sel" : ""); d.innerHTML = `<canvas width="236" height="156"></canvas>${s.name}<small>${s.d}</small>`; d.onclick = () => { selStyle = s.id; sTap(); [...st.children].forEach(x => x.classList.toggle("sel", x === d)); }; st.appendChild(d); s.el = d.querySelector("canvas"); });
+  const lv = $("levels"); lv.innerHTML = "";
+  LEVELS.forEach(l => { const d = document.createElement("div"); d.className = "opt" + (l.id === selLevel ? " sel" : ""); d.style.width = "128px"; d.innerHTML = `${l.name}<small>${l.d}</small>`; d.onclick = () => { selLevel = l.id; sTap(); [...lv.children].forEach(x => x.classList.toggle("sel", x === d)); }; lv.appendChild(d); });
+  // kleine Vorschau je Stil
+  (async () => { for (const s of STYLES) { await tick(); const im = grab(srcImg, 150); stylize(im, s.id, 150); const { pal, c } = kmeans(im, 10); modeFilter(c, im.w, im.h, 10);
+    const g = s.el.getContext("2d"), t = document.createElement("canvas"); t.width = im.w; t.height = im.h; const tg = t.getContext("2d"), id = tg.createImageData(im.w, im.h);
+    for (let p = 0; p < c.length; p++) { const q = pal[c[p]]; id.data[p * 4] = q[0]; id.data[p * 4 + 1] = q[1]; id.data[p * 4 + 2] = q[2]; id.data[p * 4 + 3] = 255; }
+    tg.putImageData(id, 0, 0); g.fillStyle = "#eee"; g.fillRect(0, 0, 236, 156); const k = Math.min(236 / im.w, 156 / im.h); g.drawImage(t, (236 - im.w * k) / 2, (156 - im.h * k) / 2, im.w * k, im.h * k); } })();
+}
+$("setBack").onclick = () => show("home");
+$("go").onclick = async () => {
+  busy(true, "Malbild wird gemacht …"); await tick(); await tick();
+  try { const pic = await makePicture(srcImg, selStyle, selLevel, t => $("busyT").textContent = t); $("busyT").textContent = "Fast fertig …"; await tick(); build(pic); P.id = "b" + Date.now(); saveNow(); }
+  catch (e) { busy(false); toast("Ups, das hat nicht geklappt"); console.error(e); return; }
+  busy(false); startPaint();
+};
+$("pBack").onclick = () => { saveNow(); P = null; show("home"); };
+window.pjBack = () => { if ($("view").classList.contains("on")) { $("view").classList.remove("on"); return true; } if ($("paint").classList.contains("on")) { $("pBack").onclick(); return true; } if ($("setup").classList.contains("on")) { show("home"); return true; } location.href = "index.html"; return true; };
+window.pjPause = () => { if (P) saveNow(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden && P) saveNow(); });
+addEventListener("contextmenu", e => e.preventDefault());
+renderHome();
+window.__m = { get P() { return P; }, makePicture, build, sampleImage, tapAt, selectColor, get V() { return V; }, finish };
+</script>
+</body>
+</html>
