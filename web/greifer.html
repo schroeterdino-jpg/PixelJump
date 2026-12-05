@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Greifautomat</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:"Trebuchet MS",Verdana,sans-serif;background:#2a1640}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:370px;transform-origin:0 0;overflow:hidden}
+#c{position:absolute;left:0;top:0;width:800px;height:370px}
+#turn{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font-size:20px;text-align:center;background:#2a1640;z-index:5}
+#turn.need{display:flex}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="turn">📱↻<br>Bitte das Handy quer halten</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function fit() { const k = Math.min(innerWidth / 800, innerHeight / 370); $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`; $("turn").classList.toggle("need", innerHeight > innerWidth * 1.2); }
+addEventListener("resize", fit); fit();
+const D = 2.5, cv = $("c"); cv.width = 800 * D; cv.height = 370 * D;
+const c = cv.getContext("2d"); c.scale(D, D);
+const OL = "#3e2434";
+function rr(x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function lin(x0, y0, x1, y1, st) { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; }
+function star(x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); }
+function mix(h, f) { const n = parseInt(h.slice(1), 16); let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; if (f > 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; } else { r *= 1 + f; g *= 1 + f; b *= 1 + f; } return "rgb(" + (r | 0) + "," + (g | 0) + "," + (b | 0) + ")"; }
+
+// ---------- Ton
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("pj-sound") !== "0"; } catch (e) { }
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === "suspended") AC.resume(); }
+function tone(f, d, type = "sine", vol = .07, slide = 0, when = 0) {
+  if (!soundOn || !AC) return; const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+let hum = null;
+function humOn(f) { if (!soundOn || !AC) return; if (hum) { hum[0].frequency.value = f; return; } const o = AC.createOscillator(), g = AC.createGain(); o.type = "sawtooth"; o.frequency.value = f; g.gain.value = .012; o.connect(g); g.connect(AC.destination); o.start(); hum = [o, g]; }
+function humOff() { if (hum) { try { hum[0].stop(); } catch (e) { } hum = null; } }
+const sCoin = () => { tone(988, .08, "square", .05); tone(1319, .25, "square", .05, 0, .08); };
+const sWin = () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .18, "triangle", .09, 0, i * .09));
+const sClick = () => tone(300, .05, "square", .05);
+const sClack = () => { tone(160, .08, "square", .06); tone(120, .1, "square", .05, 0, .05); };
+const sSlip = () => tone(520, .45, "sine", .08, -380);
+
+// ---------- Automat-Maße
+const M = { x: 64, y: 44, w: 510, h: 300 };
+const FLOOR = 320, LEFT = M.x + 4, RIGHT = M.x + M.w - 4;
+const HOLE = { x0: LEFT, x1: LEFT + 84 };
+const WALLX = HOLE.x1 + 3, WALLTOP = 214, TOPY = M.y + 30;
+
+// ---------- Kuscheltier-Vorlagen
+function biped(s, tail) {
+  const p = [["body", 0, 0, 13 * s], ["head", 0, -21 * s, 12.5 * s], ["arm", -14 * s, -5 * s, 5.5 * s], ["arm", 14 * s, -5 * s, 5.5 * s], ["leg", -7 * s, 15 * s, 6 * s], ["leg", 7 * s, 15 * s, 6 * s]];
+  const l = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [2, 3, .7], [4, 5, .7], [1, 2, .5], [1, 3, .5]];
+  if (tail) { p.push(["tail", 0, 10 * s, 5 * s]); l.push([0, 6]); }
+  return { p, l };
+}
+const TYPES = [
+  { id: "teddy", name: "Teddy", w: 1.7, kind: "biped", s: 1.25, col: "#b97a4a", ear: "rund", snout: "#e8c49a" },
+  { id: "panda", name: "Panda", w: 1.4, kind: "biped", s: 1.1, col: "#f6f2ee", dark: "#3a3436", ear: "rund", panda: true },
+  { id: "hase", name: "Häschen", w: .9, kind: "biped", s: .95, col: "#ffd8e6", ear: "lang", tail: true },
+  { id: "katze", name: "Kätzchen", w: .9, kind: "biped", s: .95, col: "#a8a8c4", ear: "spitz", tail: true, whisk: true },
+  { id: "fuchs", name: "Füchschen", w: 1.0, kind: "biped", s: 1.0, col: "#f08a3a", ear: "spitz", tail: true, snout: "#fff4e8", fox: true },
+  { id: "frosch", name: "Frosch", w: .8, kind: "biped", s: .95, col: "#7cc85a", frog: true },
+  { id: "einhorn", name: "Einhorn", w: 1.3, kind: "quad", s: 1.1, col: "#fdf8ff" },
+  { id: "drache", name: "Drache", w: 1.1, kind: "chain", n: 5, s: 1.05, col: "#5cc8a8" },
+  { id: "raupe", name: "Raupe", w: .7, kind: "chain", n: 6, s: .85, col: "#9be060", raupe: true },
+  { id: "oktopus", name: "Oktopus", w: .7, kind: "octo", s: 1.0, col: "#ff8fb8" },
+  { id: "pinguin", name: "Pinguin", w: .8, kind: "pingu", s: 1.0, col: "#34405e" },
+  { id: "kueken", name: "Küken", w: .35, kind: "chick", s: 1.0, col: "#ffde4a" },
+];
+const GRIP = { head: 1.0, body: 1.15, seg: .85, arm: .45, leg: .5, tail: .3, tent: .4 };
+const ROLE_TXT = { head: "am Kopf", body: "am Bauch", seg: "am Körper", arm: "nur am Arm", leg: "nur am Bein", tail: "nur am Schwanz", tent: "nur an einem Arm" };
+function template(T) {
+  const s = T.s;
+  if (T.kind === "biped") return biped(s, T.tail);
+  if (T.kind === "quad") return { p: [["body", 0, 0, 14 * s], ["head", 19 * s, -13 * s, 11 * s], ["leg", 10 * s, 15 * s, 5 * s], ["leg", -10 * s, 15 * s, 5 * s], ["tail", -19 * s, -4 * s, 5 * s]], l: [[0, 1], [0, 2], [0, 3], [0, 4], [2, 3, .7], [1, 2, .4]] };
+  if (T.kind === "chain") { const p = [], l = []; for (let i = 0; i < T.n; i++) { p.push([i === 0 ? "head" : "seg", i * 13 * s, 0, (i === 0 ? 11 : 10 - i * .8) * s]); if (i) l.push([i - 1, i]); if (i > 1) l.push([i - 2, i, .35]); } return { p, l }; }
+  if (T.kind === "octo") return { p: [["head", 0, 0, 15 * s], ["tent", -14 * s, 17 * s, 5 * s], ["tent", -5 * s, 20 * s, 5 * s], ["tent", 5 * s, 20 * s, 5 * s], ["tent", 14 * s, 17 * s, 5 * s]], l: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2, .4], [2, 3, .4], [3, 4, .4]] };
+  if (T.kind === "pingu") return { p: [["body", 0, 0, 14 * s], ["head", 0, -19 * s, 11 * s], ["arm", -15 * s, -2 * s, 4.5 * s], ["arm", 15 * s, -2 * s, 4.5 * s]], l: [[0, 1], [0, 2], [0, 3], [1, 2, .5], [1, 3, .5]] };
+  if (T.kind === "chick") return { p: [["body", 0, 0, 11 * s], ["head", 0, -12 * s, 8.5 * s]], l: [[0, 1]] };
+}
+
+// ---------- Physik (Verlet)
+let parts = [], links = [], toys = [], nextId = 0, filling = false;
+function addToy(T, x, y, ang, scale = 1, flip = 1) {
+  const tp = template(T), toy = { T, id: nextId++, parts: [], flip, held: null };
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  tp.p.forEach(([role, px, py, r]) => { px *= scale * flip; py *= scale; r *= scale; const X = x + px * ca - py * sa, Y = y + px * sa + py * ca; const P = { x: X, y: Y, px: X, py: Y, r, role, toy }; toy.parts.push(P); parts.push(P); });
+  tp.l.forEach(([i, j, st = 1]) => { const a = toy.parts[i], b = toy.parts[j]; links.push({ a, b, len: Math.hypot(a.x - b.x, a.y - b.y), st, toy }); });
+  toys.push(toy); return toy;
+}
+function removeToy(t) { parts = parts.filter(p => p.toy !== t); links = links.filter(l => l.toy !== t); toys = toys.filter(q => q !== t); }
+const G = 980;
+function step(dt) {
+  for (const p of parts) {
+    if (p.pin) continue;
+    let vx = (p.x - p.px) * .992, vy = (p.y - p.py) * .992; const v = Math.hypot(vx, vy), vm = 5; if (v > vm) { vx *= vm / v; vy *= vm / v; }
+    p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + G * dt * dt;
+  }
+  for (let it = 0; it < 6; it++) {
+    for (const l of links) {
+      const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, d = Math.hypot(dx, dy) || .001, diff = (d - l.len) / d * l.st;
+      const wa = l.a.pin ? 0 : 1, wb = l.b.pin ? 0 : 1, sw = wa + wb || 1;
+      l.a.x += dx * diff * wa / sw; l.a.y += dy * diff * wa / sw; l.b.x -= dx * diff * wb / sw; l.b.y -= dy * diff * wb / sw;
+    }
+    for (let i = 0; i < parts.length; i++) { const a = parts[i];
+      for (let j = i + 1; j < parts.length; j++) { const b = parts[j]; if (a.toy === b.toy) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r; if (dx > min || dx < -min || dy > min || dy < -min) continue;
+        const d = Math.hypot(dx, dy) || .001; if (d >= min) continue;
+        const o = (min - d) / d, wa = a.pin ? 0 : a.toy.held ? .3 : 1, wb = b.pin ? 0 : b.toy.held ? .3 : 1, sw = wa + wb || 1;
+        const ax = dx * o * wa / sw, ay = dy * o * wa / sw, bx = dx * o * wb / sw, by = dy * o * wb / sw; a.x -= ax; a.y -= ay; b.x += bx; b.y += by; if (a.toy.held || b.toy.held || claw.st !== 'idle') { a.px -= ax; a.py -= ay; b.px += bx; b.py += by; } } }
+    for (const p of parts) { if (p.pin) continue; bounds(p); }
+    clawPush();
+  }
+  if (!filling) for (const t of toys.slice()) if (t.parts.every(p => p.y > FLOOR + 30)) winToy(t);
+}
+function bounds(p) {
+  const r = p.r, inHole = p.x < WALLX && p.x > HOLE.x0;
+  if (p.y + r > FLOOR && !inHole) { p.y = FLOOR - r; p.px = p.x - (p.x - p.px) * .5; }
+  if (p.x - r < LEFT) { p.x = LEFT + r; }
+  if (p.x + r > RIGHT) { p.x = RIGHT - r; }
+  if (p.y + r * .5 > WALLTOP && Math.abs(p.x - WALLX) < r) { if (p.y < WALLTOP + 2) { p.y = WALLTOP - r * .5; } else if (p.x >= WALLX) p.x = WALLX + r; else p.x = WALLX - r; }
+  if (inHole && p.y > FLOOR) { if (p.x - r < HOLE.x0) p.x = HOLE.x0 + r; if (p.x + r > WALLX) p.x = WALLX - r; }
+}
+
+// ---------- Greifer
+let claw;
+function newClaw() { claw = { x: (WALLX + RIGHT) / 2, y: TOPY, open: 1, st: "idle", t: 0, grip: null, power: 1, sway: 0, swayV: 0 }; }
+function prongs(open = claw.open) {
+  const cl = claw, a = .1 + open * .7, L1 = 26, L2 = 24, hy = cl.y + 16, out = [];
+  for (const d of [-1, 1]) { const px = cl.x + d * 13, jx = px + d * Math.sin(a) * L1, jy = hy + Math.cos(a) * L1, b = a - 1.15; out.push({ d, px, py: hy, jx, jy, tx: jx + d * Math.sin(b) * L2, ty: jy + Math.cos(b) * L2 }); }
+  out.push({ d: 0, px: cl.x, py: hy, jx: cl.x, jy: hy + 22, tx: cl.x, ty: hy + 40 - (1 - open) * 6 });
+  return out;
+}
+function gripY() { const p = prongs()[0]; return (p.jy + p.ty) / 2; }
+function openFor(r) { let best = 0, bd = 1e9; for (let o = 0; o <= 1; o += .02) { const p = prongs(o)[1], g = Math.abs(Math.min(p.jx, p.tx) - claw.x - (r + 1)); if (g < bd) { bd = g; best = o; } } return best; }
+function clawPush() {
+  if (claw.y < TOPY + 12) return;
+  for (const pr of prongs()) for (const [x, y, r] of [[pr.tx, pr.ty, 4], [(pr.jx + pr.tx) / 2, (pr.jy + pr.ty) / 2, 3.5]]) for (const p of parts) {
+    if (p.pin || (claw.grip && p.toy === claw.grip.toy)) continue;
+    const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || .001, min = p.r + r; if (d < min) { const o = Math.min(min - d, 2.5) / d, mx = dx * o, my = dy * o; p.x += mx; p.y += my; p.px += mx; p.py += my; }
+  }
+}
+function updateClaw(dt) {
+  const cl = claw; cl.t += dt;
+  cl.swayV += (-cl.sway * 40 - cl.swayV * 3) * dt; cl.sway += cl.swayV * dt;
+  if (cl.st === "idle") { if (moveDir) { const nx = Math.max(WALLX + 34, Math.min(RIGHT - 30, cl.x + moveDir * 140 * dt)); if (nx !== cl.x) cl.swayV -= moveDir * .2; cl.x = nx; humOn(85); } else humOff(); return; }
+  if (cl.st === "down") { humOn(70);
+    cl.y += 115 * dt; const pr = prongs(); let hit = false;
+    for (const q of pr) for (const p of parts) if (Math.hypot(p.x - q.tx, p.y - q.ty) < p.r * .7) hit = true;
+    if (hit && cl.y > TOPY + 60) cl.sink = (cl.sink || 0) + 115 * dt;
+    if (cl.sink > 14 || pr.some(q => q.ty > FLOOR - 4)) { cl.st = "close"; cl.t = 0; cl.sink = 0; humOff(); sClack(); }
+  } else if (cl.st === "close") {
+    if (!cl.target) cl.target = findPart();
+    const stopAt = cl.target ? openFor(cl.target.p.r) : 0;
+    cl.open = Math.max(stopAt, 1 - cl.t / .7);
+    if (cl.target) { const p = cl.target.p, k = Math.min(1, cl.t / .7); p.x += (cl.x - p.x) * .15 * k; p.y += (gripY() - p.y) * .15 * k; p.px = p.x; p.py = p.y; }
+    if (cl.t > .8) { tryGrip(); cl.target = null; cl.st = "up"; cl.t = 0; }
+  } else if (cl.st === "up") { humOn(95);
+    cl.y -= 85 * dt; checkSlip(dt, 1);
+    if (cl.y <= TOPY) { cl.y = TOPY; cl.st = "jolt"; cl.t = 0; cl.swayV += 3; humOff(); sClack();
+      if (cl.grip) { const s = cl.grip.str; if (s < .8 && Math.random() < (.8 - s) * 1.4) slip("Beim Ruck oben abgerutscht! 😮"); } }
+  } else if (cl.st === "jolt") { if (cl.t > .45) { cl.st = cl.grip ? "carry" : "back"; cl.t = 0; if (!cl.grip && msgT <= 0) say(["Knapp daneben!", "Oh nein, nichts erwischt!", "Fast! Nochmal!"][Math.random() * 3 | 0]); } }
+  else if (cl.st === "carry") { humOn(85);
+    cl.x -= 120 * dt; checkSlip(dt, .5);
+    if (cl.x <= (HOLE.x0 + WALLX) / 2 + 4) { cl.st = "release"; cl.t = 0; humOff(); }
+  } else if (cl.st === "release") { cl.open = Math.min(1, cl.t / .4); if (cl.grip && cl.t > .12) letGo(); if (cl.t > .9) { cl.st = "back"; cl.t = 0; } }
+  else if (cl.st === "back") { humOn(85); cl.open = Math.min(1, cl.open + dt * 2); const home = (WALLX + RIGHT) / 2; cl.x += Math.sign(home - cl.x) * Math.min(160 * dt, Math.abs(home - cl.x)); if (Math.abs(cl.x - home) < 1) { cl.st = "idle"; cl.open = 1; humOff(); if (coins <= 0) say("Keine Münzen mehr – tippe auf 🪙!"); } }
+  if (cl.grip) { const g = cl.grip.p; g.px = g.x; g.py = g.y; g.x = cl.x + cl.sway * 2; g.y = gripY(); }
+}
+function findPart() {
+  const cl = claw, cx = cl.x, cy = gripY(); let best = null, bd = 1e9;
+  for (const p of parts) { const d = Math.hypot(p.x - cx, (p.y - cy) * .8) - p.r * .6; if (d < bd) { bd = d; best = p; } }
+  return best && bd <= 16 ? { p: best, bd } : null;
+}
+function tryGrip() {
+  const cl = claw, f = cl.target || findPart(); if (!f) { cl.open = 0; return; }
+  const best = f.p, bd = f.bd;
+  const str = GRIP[best.role] * cl.power / Math.sqrt(best.toy.T.w) * (bd < 4 ? 1.08 : .9);
+  best.pin = true; best.toy.held = true; cl.grip = { p: best, toy: best.toy, str };
+  say(best.toy.T.name + " " + ROLE_TXT[best.role] + " gepackt!", 1.6);
+}
+function checkSlip(dt, f) { const g = claw.grip; if (!g) return; const rate = Math.max(0, .95 - g.str) * 1.3 * f; if (Math.random() < rate * dt) slip(["Oh! Rausgerutscht! 😮", "Nein! Runtergefallen!", "Huch, weg ist es!"][Math.random() * 3 | 0]); }
+function slip(t) { letGo(); sSlip(); say(t); claw.open = .35; }
+function letGo() { const g = claw.grip; if (!g) return; g.p.pin = false; g.p.px = g.p.x; g.p.py = g.p.y; for (const q of g.toy.parts) { q.px = q.x - (q.x - q.px) * .3; q.py = q.y - (q.y - q.py) * .3; } g.toy.held = false; claw.grip = null; }
+function grab() {
+  if (claw.st !== "idle") return;
+  if (coins <= 0) { say("Keine Münzen mehr – tippe auf 🪙!"); tone(220, .2, "triangle", .07); return; }
+  coins--; save(); sCoin(); moveDir = 0; claw.st = "down"; claw.t = 0;
+  claw.power = .55 + Math.random() * .45;
+}
+
+// ---------- Plüsch zeichnen
+function plushFill(x, y, r, col) { const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.1); g.addColorStop(0, mix(col, .35)); g.addColorStop(.7, col); g.addColorStop(1, mix(col, -.18)); return g; }
+function blob(x, y, rx, ry, rot, col, line = 1.6) { c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 7); c.fillStyle = plushFill(0, 0, Math.max(rx, ry), col); c.fill(); if (line) { c.strokeStyle = OL; c.lineWidth = line; c.stroke(); } c.restore(); }
+function limb(x1, y1, x2, y2, w, col) { c.lineCap = "round"; c.strokeStyle = OL; c.lineWidth = w * 2 + 3; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.strokeStyle = col; c.lineWidth = w * 2; c.stroke(); c.strokeStyle = mix(col, .3); c.lineWidth = w * .7; c.beginPath(); c.moveTo(x1 - w * .3, y1 - w * .3); c.lineTo(x2 - w * .3, y2 - w * .3); c.stroke(); }
+function seam(x, y, r, a0, a1) { c.strokeStyle = "rgba(62,36,52,.25)"; c.lineWidth = 1; c.setLineDash([2, 2]); c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke(); c.setLineDash([]); }
+function face(r, T) {
+  const s = r / 12;
+  if (T.panda) for (const d of [-1, 1]) { c.save(); c.translate(d * 4.5 * s, -1 * s); c.rotate(d * .5); c.beginPath(); c.ellipse(0, 0, 3.2 * s, 4.3 * s, 0, 0, 7); c.fillStyle = T.dark; c.fill(); c.restore(); }
+  if (T.snout) { c.beginPath(); c.ellipse(0, 4 * s, 5.5 * s, 4.2 * s, 0, 0, 7); c.fillStyle = T.snout; c.fill(); }
+  const ey = T.frog ? -9 * s : -1 * s, gap = T.frog ? 6 * s : 4.6 * s;
+  for (const d of [-1, 1]) { c.fillStyle = T.panda ? "#fff" : "#1e1418"; c.beginPath(); c.ellipse(d * gap, ey, 1.7 * s, 2 * s, 0, 0, 7); c.fill(); if (!T.panda) { c.fillStyle = "#fff"; c.beginPath(); c.arc(d * gap - .6 * s, ey - .8 * s, .7 * s, 0, 7); c.fill(); } }
+  c.fillStyle = "#3a2228"; c.beginPath(); c.ellipse(0, 2.6 * s, 1.6 * s, 1.1 * s, 0, 0, 7); c.fill();
+  c.strokeStyle = "#3a2228"; c.lineWidth = .9 * s; c.lineCap = "round"; c.beginPath(); c.moveTo(-2 * s, 4.3 * s); c.quadraticCurveTo(-1 * s, 5.6 * s, 0, 4.3 * s); c.quadraticCurveTo(1 * s, 5.6 * s, 2 * s, 4.3 * s); c.stroke();
+  c.fillStyle = "rgba(255,110,140,.45)"; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(d * 7.5 * s, 3.5 * s, 2 * s, 1.2 * s, 0, 0, 7); c.fill(); }
+  if (T.whisk) { c.strokeStyle = "rgba(62,36,52,.5)"; c.lineWidth = .6; for (const d of [-1, 1]) for (const k of [-1, 1]) { c.beginPath(); c.moveTo(d * 4 * s, 3 * s); c.lineTo(d * 11 * s, (3 + k * 1.6) * s); c.stroke(); } }
+}
+function ears(r, T) {
+  const s = r / 12, col = T.panda ? T.dark : T.col;
+  if (T.ear === "rund") for (const d of [-1, 1]) { blob(d * 9 * s, -8.5 * s, 4.6 * s, 4.6 * s, 0, col); if (!T.panda) blob(d * 9 * s, -8.5 * s, 2.4 * s, 2.4 * s, 0, T.snout || "#f4c8a0", 0); }
+  if (T.ear === "lang") for (const d of [-1, 1]) { blob(d * 5 * s, -16 * s, 3.6 * s, 9 * s, d * .2, col); blob(d * 5 * s, -15.5 * s, 1.8 * s, 6 * s, d * .2, "#ff9ac0", 0); }
+  if (T.ear === "spitz") for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * 3 * s, -9 * s); c.lineTo(d * 9 * s, -16 * s); c.lineTo(d * 11 * s, -5 * s); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = OL; c.lineWidth = 1.5; c.stroke(); c.beginPath(); c.moveTo(d * 5 * s, -9 * s); c.lineTo(d * 9 * s, -13.5 * s); c.lineTo(d * 10 * s, -7 * s); c.closePath(); c.fillStyle = T.fox ? "#3a2228" : "#ffb0c8"; c.fill(); }
+  if (T.frog) for (const d of [-1, 1]) blob(d * 6 * s, -9 * s, 4.5 * s, 4.5 * s, 0, col);
+}
+function drawToy(t) {
+  const T = t.T, P = t.parts;
+  if (T.kind === "biped") {
+    const [B, H, A1, A2, L1, L2, TL] = P, ang = Math.atan2(H.y - B.y, H.x - B.x) + Math.PI / 2, limbC = T.panda ? T.dark : T.col;
+    const sh = (k, d) => [B.x + Math.cos(ang - Math.PI / 2) * B.r * k + Math.cos(ang) * d, B.y + Math.sin(ang - Math.PI / 2) * B.r * k + Math.sin(ang) * d];
+    if (TL) { const [x0, y0] = sh(-.5, 0); limb(x0, y0, TL.x, TL.y, TL.r * (T.fox ? 1.3 : .8), T.col); if (T.fox) blob(TL.x, TL.y, TL.r * 1.1, TL.r * 1.1, 0, "#fff4e8", 1.2); if (T.ear === "lang") blob(TL.x, TL.y, TL.r * 1.2, TL.r * 1.2, 0, "#fff"); }
+    for (const [L, d] of [[L1, -1], [L2, 1]]) { const [x0, y0] = sh(-.45, d * B.r * .45); limb(x0, y0, L.x, L.y, L.r, limbC); blob(L.x, L.y, L.r * .75, L.r * .75, 0, T.panda ? "#5a5456" : T.snout || mix(T.col, .25), 0); }
+    blob(B.x, B.y, B.r * 1.05, B.r * 1.12, ang, T.col); blob(B.x, B.y, B.r * .6, B.r * .7, ang, T.snout || mix(T.col, .3), 0); seam(B.x, B.y, B.r * .8, ang + .5, ang + 2.6);
+    for (const [A, d] of [[A1, -1], [A2, 1]]) { const [x0, y0] = sh(.55, d * B.r * .55); limb(x0, y0, A.x, A.y, A.r, limbC); }
+    c.save(); c.translate(H.x, H.y); c.rotate(ang); ears(H.r, T); c.restore();
+    blob(H.x, H.y, H.r * 1.08, H.r, ang, T.col);
+    c.save(); c.translate(H.x, H.y); c.rotate(ang); face(H.r, T); c.restore();
+  } else if (T.kind === "quad") {
+    const [B, H, L1, L2, TL] = P, dir = Math.atan2(H.y - B.y, H.x - B.x);
+    ["#ff7ab0", "#ffb04a", "#ffe066", "#7ad8a0", "#7ab8ff", "#b48aff"].forEach((q, i) => limb(B.x - Math.cos(dir) * B.r * .8, B.y - Math.sin(dir) * B.r * .8, TL.x + (i - 2.5) * 1.5, TL.y + (i - 2.5) * 1.5, 2, q));
+    for (const L of [L1, L2]) { limb(B.x, B.y, L.x, L.y, L.r, T.col); blob(L.x, L.y, L.r * .8, L.r * .8, 0, "#d8b8ff", 0); }
+    blob(B.x, B.y, B.r * 1.25, B.r, dir, T.col); seam(B.x, B.y, B.r * .7, dir + .6, dir + 2.4);
+    ["#ff7ab0", "#ffe066", "#7ab8ff", "#b48aff"].forEach((q, i) => blob(B.x + (H.x - B.x) * (.35 + i * .13), B.y + (H.y - B.y) * (.35 + i * .13) - 6, 4.5, 4.5, 0, q, 1));
+    blob(H.x, H.y, H.r * 1.1, H.r * .95, dir, T.col);
+    c.save(); c.translate(H.x, H.y); c.rotate(dir + Math.PI / 2); c.fillStyle = "#ffd23a"; c.beginPath(); c.moveTo(-3, -H.r * .7); c.lineTo(0, -H.r * 1.8); c.lineTo(3, -H.r * .7); c.fill(); c.strokeStyle = OL; c.lineWidth = 1.2; c.stroke(); c.restore();
+    c.save(); c.translate(H.x, H.y); c.rotate(dir + Math.PI / 2); face(H.r * .9, { ...T, ear: null }); c.restore();
+  } else if (T.kind === "chain") {
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i], q = P[Math.max(0, i - 1)], a = i ? Math.atan2(p.y - q.y, p.x - q.x) : 0;
+      if (!T.raupe && i > 0) { c.fillStyle = "#2f9a7e"; c.save(); c.translate(p.x, p.y); c.rotate(a + Math.PI / 2); c.beginPath(); c.moveTo(-3, -p.r * .8); c.lineTo(0, -p.r * 1.45); c.lineTo(3, -p.r * .8); c.fill(); c.restore(); }
+      if (!T.raupe && i === 1) { c.save(); c.translate(p.x, p.y); c.rotate(a); c.fillStyle = "#ffb0d0"; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-4, -18, 8, -16); c.quadraticCurveTo(6, -8, 0, 0); c.fill(); c.strokeStyle = OL; c.lineWidth = 1.2; c.stroke(); c.restore(); }
+      blob(p.x, p.y, p.r * 1.05, p.r, a, T.raupe ? (i % 2 ? "#9be060" : "#ffd23a") : T.col); }
+    const H = P[0], a = Math.atan2(H.y - P[1].y, H.x - P[1].x);
+    c.save(); c.translate(H.x, H.y); c.rotate(a + Math.PI / 2);
+    if (T.raupe) { c.strokeStyle = OL; c.lineWidth = 1.5; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * 3, -H.r * .8); c.lineTo(d * 6, -H.r * 1.6); c.stroke(); c.fillStyle = "#ff5f8f"; c.beginPath(); c.arc(d * 6, -H.r * 1.6, 2.2, 0, 7); c.fill(); } }
+    else for (const d of [-1, 1]) { c.fillStyle = "#ffe066"; c.beginPath(); c.moveTo(d * 3, -H.r * .7); c.lineTo(d * 6, -H.r * 1.4); c.lineTo(d * 7, -H.r * .6); c.fill(); }
+    face(H.r, T); c.restore();
+  } else if (T.kind === "octo") {
+    const [H, ...tt] = P;
+    for (const p of tt) { const mx = (H.x + p.x) / 2 + Math.sin(time * 2 + p.x) * 2, my = (H.y + p.y) / 2; c.lineCap = "round"; c.strokeStyle = OL; c.lineWidth = p.r * 2 + 3; c.beginPath(); c.moveTo(H.x, H.y); c.quadraticCurveTo(mx, my, p.x, p.y); c.stroke(); c.strokeStyle = T.col; c.lineWidth = p.r * 2; c.stroke(); c.fillStyle = "#ffd0e0"; c.beginPath(); c.arc(p.x, p.y, p.r * .45, 0, 7); c.fill(); }
+    const a = Math.atan2((tt[1].y + tt[2].y) / 2 - H.y, (tt[1].x + tt[2].x) / 2 - H.x) - Math.PI / 2;
+    blob(H.x, H.y, H.r, H.r * 1.1, a, T.col); seam(H.x, H.y, H.r * .75, a + Math.PI + .5, a + Math.PI * 2 - .5);
+    c.save(); c.translate(H.x, H.y); c.rotate(a); c.translate(0, 3); face(H.r * .9, T); c.restore();
+  } else if (T.kind === "pingu") {
+    const [B, H, A1, A2] = P, ang = Math.atan2(H.y - B.y, H.x - B.x) + Math.PI / 2;
+    for (const A of [A1, A2]) limb(B.x, B.y, A.x, A.y, A.r, T.col);
+    for (const d of [-1, 1]) { const fx = B.x + Math.cos(ang) * d * 6 - Math.sin(ang) * -B.r, fy = B.y + Math.sin(ang) * d * 6 + Math.cos(ang) * B.r; blob(fx, fy, 4.5, 2.5, ang, "#ffb03a", 1.2); }
+    blob(B.x, B.y, B.r, B.r * 1.15, ang, T.col); blob(B.x, B.y + 1, B.r * .7, B.r * .9, ang, "#ffffff", 0);
+    blob(H.x, H.y, H.r * 1.05, H.r, ang, T.col);
+    c.save(); c.translate(H.x, H.y); c.rotate(ang); c.beginPath(); c.ellipse(0, 1.5, H.r * .7, H.r * .62, 0, 0, 7); c.fillStyle = "#fff"; c.fill(); face(H.r, { ...T, snout: null }); c.fillStyle = "#ffb03a"; c.beginPath(); c.moveTo(-3, 2); c.lineTo(3, 2); c.lineTo(0, 6); c.fill(); c.restore();
+  } else if (T.kind === "chick") {
+    const [B, H] = P, ang = Math.atan2(H.y - B.y, H.x - B.x) + Math.PI / 2;
+    blob(B.x, B.y, B.r, B.r * 1.05, ang, T.col); blob(B.x + Math.cos(ang) * 6, B.y + Math.sin(ang) * 6, 5, 3.5, ang + .5, mix(T.col, -.1), 1.2);
+    blob(H.x, H.y, H.r, H.r, ang, T.col);
+    c.save(); c.translate(H.x, H.y); c.rotate(ang); c.strokeStyle = "#e0a020"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -H.r); c.quadraticCurveTo(-2, -H.r - 6, 3, -H.r - 5); c.stroke(); face(H.r, T); c.fillStyle = "#ff9a2a"; c.beginPath(); c.moveTo(-2.5, 1.5); c.lineTo(2.5, 1.5); c.lineTo(0, 5); c.fill(); c.restore();
+  }
+}
+
+// ---------- Spielstand, Befüllen
+let coins = 10, won = {}, time = 0, fx = [], msg = "", msgT = 0, moveDir = 0, held = 0, prize = null, showBox = false, coinT = 0;
+function save() { try { localStorage.setItem("greifer-spiel", JSON.stringify({ coins, won, last: Date.now() })); } catch (e) { } }
+function load() { try { return JSON.parse(localStorage.getItem("greifer-spiel") || "null"); } catch (e) { return null; } }
+function fill(n = 16) {
+  const order = [];
+  for (let i = 0; i < n; i++) order.push(TYPES[i % TYPES.length]);
+  order.sort(() => Math.random() - .5);
+  order.forEach((T, i) => addToy(T, WALLX + 40 + Math.random() * (RIGHT - WALLX - 80), 60 - i * 34, Math.random() * Math.PI * 2, 1, Math.random() < .5 ? -1 : 1));
+  filling = true; for (let k = 0; k < 500; k++) step(1 / 60); filling = false;
+  for (const t of toys.slice()) if (t.parts.some(p => p.x < WALLX + 4)) removeToy(t);
+  for (const p of parts) { p.px = p.x; p.py = p.y; }
+}
+function winToy(t) {
+  removeToy(t); won[t.T.id] = (won[t.T.id] || 0) + 1; save(); sWin();
+  prize = { T: t.T, t: 0 };
+  for (let i = 0; i < 34; i++) fx.push({ x: (HOLE.x0 + WALLX) / 2, y: 350, vx: (Math.random() - .5) * 220, vy: -160 - Math.random() * 160, t: 1.6, col: ["#ff7ab0", "#ffd23a", "#7ad8ff", "#9fff9a"][i % 4] });
+  if (toys.length < 9) { const add = 16 - toys.length; for (let i = 0; i < add; i++) addToy(TYPES[Math.random() * TYPES.length | 0], WALLX + 40 + Math.random() * (RIGHT - WALLX - 80), -40 - i * 40, Math.random() * 7, 1, Math.random() < .5 ? -1 : 1); say("Neue Kuscheltiere fallen rein! 🧸"); }
+}
+function say(t, d = 2.4) { msg = t; msgT = d; }
+
+// ---------- Zeichnen: Automat
+function drawMachine() {
+  c.fillStyle = lin(0, 0, 0, 370, ["#3a1a5a", "#22102e"]); c.fillRect(0, 0, 800, 370);
+  for (let i = 0; i < 46; i++) { c.fillStyle = ["#ffd23a", "#ff7ab0", "#7ad8ff", "#9fff9a"][i % 4]; c.globalAlpha = Math.max(0, .18 + .2 * Math.sin(time * 3 + i)); c.beginPath(); c.arc((i * 83) % 800, (i * 47) % 370, 2 + (i % 3), 0, 7); c.fill(); } c.globalAlpha = 1;
+  c.fillStyle = "#c23a6a"; rr(M.x - 26, M.y - 36, M.w + 52, M.h + 66, 22); c.fill();
+  c.fillStyle = lin(0, M.y - 40, 0, M.y + M.h + 30, ["#ff7aa8", "#ff4f86", "#e0386e"]); rr(M.x - 22, M.y - 40, M.w + 44, M.h + 66, 20); c.fill(); c.strokeStyle = OL; c.lineWidth = 4; c.stroke();
+  c.fillStyle = lin(0, M.y - 38, 0, M.y - 8, ["#fff3a0", "#ffc83a"]); rr(M.x + 125, M.y - 37, 260, 30, 14); c.fill(); c.stroke();
+  c.font = "bold 20px Trebuchet MS"; c.textAlign = "center"; c.fillStyle = "#c2306a"; c.fillText("✨ GREIF-SPASS ✨", M.x + 255, M.y - 15);
+  for (let i = 0; i < 17; i++) { const lx = M.x - 10 + i * (M.w + 20) / 16; for (const ly of [M.y - 28, M.y + M.h + 16]) { const on = (Math.floor(time * 5) + i) % 3 === 0; c.fillStyle = on ? "#fffbd0" : "#ffb0d8"; if (on) { c.shadowColor = "#fff6a0"; c.shadowBlur = 8; } c.beginPath(); c.arc(lx, ly, 3.6, 0, 7); c.fill(); c.shadowBlur = 0; } }
+  c.fillStyle = lin(0, M.y, 0, M.y + M.h, ["#3c2a5a", "#5a3a7a"]); rr(M.x, M.y, M.w, M.h, 8); c.fill();
+  c.fillStyle = "rgba(255,255,255,.05)"; for (let x = M.x + 20; x < M.x + M.w; x += 40) c.fillRect(x, M.y, 2, M.h);
+  c.fillStyle = "#2a1a3e"; c.beginPath(); c.moveTo(M.x, FLOOR); c.lineTo(M.x + 18, FLOOR - 14); c.lineTo(M.x + M.w - 18, FLOOR - 14); c.lineTo(M.x + M.w, FLOOR); c.fill();
+  c.fillStyle = lin(0, FLOOR, 0, M.y + M.h, ["#8a62b8", "#6a4a98"]); c.fillRect(M.x, FLOOR, M.w, M.y + M.h - FLOOR);
+  c.fillStyle = lin(0, FLOOR, 0, M.y + M.h, ["#120818", "#2a1a3a"]); c.fillRect(HOLE.x0, FLOOR - 1, WALLX - HOLE.x0, M.y + M.h - FLOOR + 1);
+  c.fillStyle = "#ffd23a"; c.font = "bold 10px Trebuchet MS"; c.fillText("⬇ GEWINN ⬇", (HOLE.x0 + WALLX) / 2, M.y + M.h - 6);
+  c.fillStyle = lin(0, M.y + 4, 0, M.y + 16, ["#e8e8f4", "#8a8aa4", "#5a5a74"]); rr(M.x + 4, M.y + 4, M.w - 8, 12, 4); c.fill(); c.strokeStyle = OL; c.lineWidth = 1.5; c.stroke();
+  const g = c.createRadialGradient(claw.x, M.y, 10, claw.x, M.y + 120, 220); g.addColorStop(0, "rgba(255,250,220,.22)"); g.addColorStop(1, "rgba(255,250,220,0)"); c.fillStyle = g; c.fillRect(M.x, M.y, M.w, M.h);
+}
+function drawWall() { c.fillStyle = "rgba(200,230,255,.35)"; c.fillRect(WALLX - 3, WALLTOP, 6, FLOOR - WALLTOP); c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.5; c.strokeRect(WALLX - 3, WALLTOP, 6, FLOOR - WALLTOP); }
+function metal(x0, y0, x1, y1) { return lin(x0, y0, x1, y1, ["#fafaff", "#b8b8cc", "#7a7a92", "#d0d0e0"]); }
+function clawPr() { const sw = claw.sway * 2; return prongs().map(p => ({ ...p, px: p.px + sw, jx: p.jx + sw, tx: p.tx + sw })); }
+function prongLine(p, x, y) {
+  for (const [w, col] of [[9, OL], [6, null]]) { c.strokeStyle = col || metal(p.jx - 8, 0, p.jx + 8, 0); c.lineWidth = w; c.lineJoin = "round"; c.lineCap = "round"; c.beginPath(); c.moveTo(p.px, p.py); c.lineTo(p.jx, p.jy); c.lineTo(p.tx, p.ty); c.stroke(); }
+  c.fillStyle = "#5a5a6e"; c.beginPath(); c.arc(p.px, p.py, 3.6, 0, 7); c.fill(); c.beginPath(); c.arc(p.jx, p.jy, 3, 0, 7); c.fill();
+  c.fillStyle = "#ff4f86"; c.strokeStyle = OL; c.lineWidth = 1.2; c.beginPath(); c.arc(p.tx, p.ty, 3.4, 0, 7); c.fill(); c.stroke();
+}
+function drawClawBack() {
+  const cl = claw, x = cl.x + cl.sway * 2, y = cl.y;
+  c.fillStyle = metal(cl.x - 18, 0, cl.x + 18, 0); rr(cl.x - 18, M.y + 1, 36, 18, 5); c.fill(); c.strokeStyle = OL; c.lineWidth = 1.5; c.stroke();
+  c.fillStyle = "#3a3a4a"; for (const d of [-1, 1]) { c.beginPath(); c.arc(cl.x + d * 11, M.y + 3, 3, 0, 7); c.fill(); }
+  c.strokeStyle = "#2a2a34"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(cl.x, M.y + 18); c.lineTo(x, y - 8); c.stroke();
+  c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(x, FLOOR - 6, 22, 5, 0, 0, 7); c.fill();
+  c.globalAlpha = .75; prongLine(clawPr()[2], x, y); c.globalAlpha = 1;
+}
+function drawClawFront() {
+  const cl = claw, x = cl.x + cl.sway * 2, y = cl.y;
+  for (const p of clawPr().slice(0, 2)) prongLine(p, x, y);
+  c.fillStyle = metal(x - 19, 0, x + 19, 0); rr(x - 19, y - 9, 38, 28, 8); c.fill(); c.strokeStyle = OL; c.lineWidth = 2; c.stroke();
+  c.fillStyle = "#ff4f86"; rr(x - 19, y + 5, 38, 6, 2); c.fill(); c.fillStyle = "rgba(255,255,255,.6)"; rr(x - 14, y - 6, 7, 20, 3); c.fill();
+}
+const B = { coin: [606, 108, 154, 40], left: [606, 160, 70, 72], right: [690, 160, 70, 72], grab: [606, 244, 154, 60], box: [606, 316, 154, 42] };
+const inR = (x, y, r) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+function btn(r, col, label, sz, pressed, off) { const [x, y, w, h] = r, dy = pressed ? 3 : 0; c.save(); c.globalAlpha = off ? .5 : 1; c.fillStyle = "rgba(0,0,0,.35)"; rr(x, y + 5, w, h, 16); c.fill(); c.fillStyle = col; rr(x, y + dy, w, h, 16); c.fill(); c.strokeStyle = OL; c.lineWidth = 3; c.stroke(); c.fillStyle = "rgba(255,255,255,.3)"; rr(x + 6, y + dy + 4, w - 12, h * .35, 10); c.fill(); c.font = "bold " + sz + "px Trebuchet MS"; c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(label, x + w / 2, y + dy + h / 2 + sz * .36); c.restore(); }
+function drawPanel() {
+  c.fillStyle = lin(0, 46, 0, 366, ["#ff7aa8", "#e0386e"]); rr(592, 44, 182, 322, 20); c.fill(); c.strokeStyle = OL; c.lineWidth = 4; c.stroke();
+  c.fillStyle = "#1a0e26"; rr(606, 56, 154, 44, 10); c.fill(); c.font = "bold 22px monospace"; c.textAlign = "center"; c.fillStyle = "#9fffb0"; c.fillText("🪙 " + coins, 683, 86);
+  btn(B.coin, "#ffb04a", coins > 0 ? "🪙 " + (coins >= 10 ? "voll" : "+1 in " + clock()) : "🪙 5 gratis holen", 13, false, coins > 0);
+  const idle = claw.st === "idle";
+  btn(B.left, "#5fb8ff", "◀", 30, moveDir < 0, !idle); btn(B.right, "#5fb8ff", "▶", 30, moveDir > 0, !idle);
+  btn(B.grab, "#3fc77a", "GREIFEN!", 22, !idle, !idle || coins <= 0);
+  btn(B.box, "#a88cff", "🧸 Sammlung: " + Object.values(won).reduce((a, b) => a + b, 0), 14, false, false);
+}
+function clock() { const s = Math.ceil(120 - coinT); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function previewToy(T, x, y, sc) { const keepP = parts, keepL = links, keepT = toys; parts = []; links = []; toys = []; const t = addToy(T, x, y, 0, sc, 1); parts = keepP; links = keepL; toys = keepT; return t; }
+const PREV = {};
+function drawBox() {
+  c.fillStyle = "rgba(30,15,45,.85)"; c.fillRect(0, 0, 800, 370);
+  c.fillStyle = "#fff8ec"; rr(70, 22, 660, 328, 20); c.fill(); c.strokeStyle = OL; c.lineWidth = 4; c.stroke();
+  c.font = "bold 22px Trebuchet MS"; c.textAlign = "center"; c.fillStyle = "#e0507e"; c.fillText("🧸 Meine Kuscheltiere", 400, 52);
+  TYPES.forEach((T, i) => { const x = 130 + (i % 6) * 108, y = 112 + Math.floor(i / 6) * 118, n = won[T.id] || 0;
+    c.fillStyle = n ? "#ffe8f4" : "#ece4e8"; rr(x - 48, y - 46, 96, 104, 14); c.fill(); c.strokeStyle = "#d8bcc8"; c.lineWidth = 2; c.stroke();
+    const t = PREV[T.id] || (PREV[T.id] = previewToy(T, x, y + 4, T.kind === "chain" ? .7 : .95));
+    if (T.kind === "chain") t.parts.forEach((p, k) => { p.x = x - 26 + k * 12; p.y = y + 4 + Math.sin(k) * 4; });
+    c.save(); if (!n) { c.globalAlpha = .22; c.filter = "grayscale(1)"; } drawToy(t); c.restore();
+    c.font = "bold 12px Trebuchet MS"; c.fillStyle = "#4a2a3a"; c.textAlign = "center"; c.fillText(n ? T.name + (n > 1 ? " ×" + n : "") : "???", x, y + 52); });
+  btn([330, 300, 140, 38], "#8e7bff", "Schließen", 16);
+}
+function draw(dt) {
+  drawMachine();
+  c.save(); rr(M.x, M.y, M.w, M.h, 8); c.clip();
+  for (const t of toys) if (!t.held) drawToy(t);
+  drawWall();
+  drawClawBack(); for (const t of toys) if (t.held) drawToy(t); drawClawFront();
+  c.restore();
+  c.fillStyle = "rgba(255,255,255,.07)"; c.beginPath(); c.moveTo(M.x + 40, M.y); c.lineTo(M.x + 110, M.y); c.lineTo(M.x + 30, M.y + M.h); c.lineTo(M.x, M.y + M.h); c.fill();
+  c.fillStyle = "rgba(255,255,255,.05)"; c.beginPath(); c.moveTo(M.x + 140, M.y); c.lineTo(M.x + 160, M.y); c.lineTo(M.x + 80, M.y + M.h); c.lineTo(M.x + 60, M.y + M.h); c.fill();
+  c.strokeStyle = OL; c.lineWidth = 4; rr(M.x, M.y, M.w, M.h, 8); c.stroke();
+  drawPanel();
+  for (const q of fx) { q.t -= dt; q.vy += 300 * dt; q.x += q.vx * dt; q.y += q.vy * dt; c.globalAlpha = Math.max(0, Math.min(1, q.t)); c.fillStyle = q.col; star(q.x, q.y, 5); } c.globalAlpha = 1; fx = fx.filter(q => q.t > 0);
+  if (msgT > 0) { msgT -= dt; c.globalAlpha = Math.max(0, Math.min(1, msgT * 2)); c.font = "bold 15px Trebuchet MS"; const w = c.measureText(msg).width + 30; c.fillStyle = "rgba(26,14,38,.9)"; rr(M.x + M.w / 2 - w / 2, 92, w, 32, 14); c.fill(); c.fillStyle = "#fff"; c.textAlign = "center"; c.fillText(msg, M.x + M.w / 2, 113); c.globalAlpha = 1; }
+  if (prize) { prize.t += dt; const t = prize.t, k = Math.min(1, t * 2.5);
+    c.fillStyle = "rgba(26,14,38," + (.65 * Math.min(1, t * 3)) + ")"; c.fillRect(0, 0, 800, 370);
+    if (!prize.toy) prize.toy = previewToy(prize.T, 400, 180, 2.4);
+    c.save(); c.translate(400, 175); c.scale(k, k); c.rotate(Math.sin(t * 4) * .08); c.translate(-400, -175);
+    if (prize.T.kind === "chain") prize.toy.parts.forEach((p, i) => { p.x = 330 + i * 28; p.y = 180 + Math.sin(i + t * 3) * 8; });
+    drawToy(prize.toy); c.restore();
+    c.fillStyle = "#ffd23a"; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + t; star(400 + Math.cos(a) * 130, 175 + Math.sin(a) * 95, 7); }
+    c.font = "bold 26px Trebuchet MS"; c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText("Gewonnen: " + prize.T.name + "!", 400, 300); c.font = "14px Trebuchet MS"; c.fillText("Tippen zum Weiterspielen", 400, 324);
+  }
+  if (showBox) drawBox();
+}
+
+// ---------- Eingabe
+function toStage(e) { const r = $("stage").getBoundingClientRect(), k = r.width / 800; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+$("c").addEventListener("pointerdown", e => {
+  audio(); const [x, y] = toStage(e);
+  if (prize) { if (prize.t > .6) prize = null; return; }
+  if (showBox) { if (inR(x, y, [330, 300, 140, 38])) { showBox = false; sClick(); } return; }
+  if (inR(x, y, B.left) && claw.st === "idle") { moveDir = -1; sClick(); held = e.pointerId; return; }
+  if (inR(x, y, B.right) && claw.st === "idle") { moveDir = 1; sClick(); held = e.pointerId; return; }
+  if (inR(x, y, B.grab)) { grab(); return; }
+  if (inR(x, y, B.coin)) { if (coins <= 0) { coins = 5; coinT = 0; save(); sCoin(); say("5 neue Münzen! 🪙"); } else say(coins >= 10 ? "Du hast genug Münzen!" : "Neue Münzen kommen von allein."); return; }
+  if (inR(x, y, B.box)) { showBox = true; sClick(); return; }
+});
+const stop = e => { if (e.pointerId === held) { moveDir = 0; held = 0; } };
+addEventListener("pointerup", stop); addEventListener("pointercancel", stop);
+window.pjPause = () => { moveDir = 0; humOff(); save(); };
+window.pjBack = () => { if (prize) { prize = null; return true; } if (showBox) { showBox = false; return true; } save(); humOff(); location.href = "index.html"; return true; };
+
+// ---------- Start
+const st = load();
+if (st) { coins = st.coins; won = st.won || {}; if (st.last) coins = Math.min(10, Math.max(coins, coins + Math.floor((Date.now() - st.last) / 120000))); }
+newClaw(); fill();
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now; time += dt;
+  if (!showBox && !prize) { updateClaw(dt); step(dt / 2); step(dt / 2); if (coins < 10) { coinT += dt; if (coinT >= 120) { coinT = 0; coins++; save(); } } }
+  draw(dt); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__g = { get claw() { return claw; }, get toys() { return toys; }, get parts() { return parts; }, setDir: d => moveDir = d, grab, tryGrip, get prize() { return prize; }, dismiss: () => { prize = null; }, get msg() { return msg; } };
+</script>
+</body>
+</html>

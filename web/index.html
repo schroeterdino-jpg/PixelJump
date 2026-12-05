@@ -14,6 +14,7 @@ h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-siz
 .tile:active{transform:scale(.96)}
 .tile .lbl{position:absolute;bottom:0;left:0;right:0;height:28px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:14px;white-space:nowrap;font-weight:bold;color:#5a2a66}
 #pages .tile{}
+.tile img{position:absolute;left:0;top:-2px;width:148px;height:106px;object-fit:cover}
 .tile canvas{position:absolute;left:0;top:-2px;width:148px;height:106px}
 .btn{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:16px;font-weight:bold;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.2);border:0;font-family:inherit}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
@@ -27,7 +28,7 @@ h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-siz
 <div id="stage">
   <canvas id="bg"></canvas>
   <h1>✨ Isabels Spielewelt ✨</h1>
-  <div id="pages" style="position:absolute;left:0;top:0;width:1600px;height:370px;transition:transform .35s ease">
+  <div id="pages" style="position:absolute;left:0;top:0;width:2400px;height:370px;transition:transform .35s ease">
   <div class="tile" style="left:70px;top:62px;background:#7fd3ff" data-go="pixeljump.html"><canvas id="t1"></canvas><div class="lbl">Pixel Jump</div></div>
   <div class="tile" style="left:238px;top:62px;background:#ffc2e0" data-go="squishy.html"><canvas id="t2"></canvas><div class="lbl">Squishy-Glas</div></div>
   <div class="tile" style="left:406px;top:62px;background:#ffe2a8" data-go="dumpling.html"><canvas id="t3"></canvas><div class="lbl">Dumpling-Werkstatt</div></div>
@@ -39,6 +40,17 @@ h1{position:absolute;margin:0;left:0;right:0;top:10px;text-align:center;font-siz
   <div class="tile" style="left:870px;top:62px;background:#ffd6e4" data-go="cafe.html"><canvas id="t9"></canvas><div class="lbl">Mein Café</div></div>
   <div class="tile" style="left:1038px;top:62px;background:#bfe6ff" data-go="kart.html"><canvas id="t10"></canvas><div class="lbl">Kart-Rennen</div></div>
   <div class="tile" style="left:1206px;top:62px;background:#ffe0a8" data-go="tierstadt.html"><canvas id="t11"></canvas><div class="lbl">Tier-Stadt</div></div>
+  <div class="tile" style="left:1374px;top:62px;background:#cfeec0" data-go="fuchs.html"><img src="fuchs-kachel.png" alt=""><div class="lbl" style="font-size:12px">Fuchs im Dschungel</div></div>
+  <div class="tile" style="left:870px;top:214px;background:#bfe6ff" data-go="flipdino.html"><img src="flipdino-kachel.png" alt=""><div class="lbl">Flip-Dino</div></div>
+  <div class="tile" style="left:1038px;top:214px;background:#e4d4ff" data-go="neon.html"><img src="neon-kachel.png" alt=""><div class="lbl">Neon Schwarm</div></div>
+  <div class="tile" style="left:1206px;top:214px;background:#ffe0a8" data-go="huehnerflow.html"><img src="huehnerflow-kachel.png" alt=""><div class="lbl">Hühner-Flow</div></div>
+  <div class="tile" style="left:1374px;top:214px;background:#ffd6e4" data-go="huhn.html"><img src="huhn-kachel.png" alt=""><div class="lbl">Hühner-Jagd</div></div>
+  <div class="tile" style="left:1670px;top:62px;background:#d4f2bc" data-go="lagerrunner.html"><img src="lagerrunner-kachel.png" alt=""><div class="lbl">Lager-Läufer</div></div>
+  <div class="tile" style="left:1838px;top:62px;background:#fff0b8" data-go="hubert/index.html"><img src="hubert/hubert-kachel.png" alt=""><div class="lbl">Hubert &amp; Co</div></div>
+  <div class="tile" style="left:2006px;top:62px;background:#e4d4ff" data-go="conrad/index.html"><img src="conrad/ink-kachel.png" alt=""><div class="lbl">Conrad Ink</div></div>
+  <div class="tile" style="left:2174px;top:62px;background:#bfe6ff" data-go="adriansprung.html"><img src="adriansprung-kachel.png" alt=""><div class="lbl">Adrian: Skok</div></div>
+  <div class="tile" style="left:1670px;top:214px;background:#ffd6e4" data-go="adrian.html"><img src="adrian-kachel.png" alt=""><div class="lbl" style="font-size:13px">Adrian: Ucieczka</div></div>
+  <div class="tile" style="left:1838px;top:214px;background:#c8f0c0" data-go="sigitas/index.html"><img src="sigitas/lager-kachel.jpg" alt=""><div class="lbl">Sigitas (18+)</div></div>
   </div>
   <button class="btn" id="pg-l" style="left:8px;top:180px;width:48px;height:64px;background:rgba(142,123,255,.85);font-size:26px;display:none">◀</button>
   <button class="btn" id="pg-r" style="right:8px;top:180px;width:48px;height:64px;background:rgba(142,123,255,.85);font-size:26px">▶</button>
@@ -175,8 +187,8 @@ g.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y] of [[36, 30], [176, 40],
   g.font = "22px sans-serif"; g.fillText("🦊", 108, 140); g.fillText("🪙", 24, 142); g.fillText("🪙", 192, 66); }
 // Seiten im Menü
 let page = 0; try { page = +localStorage.getItem("menu-seite") || 0; } catch (e) { }
-const PAGES = 2;
-function showPage(p, anim) { page = Math.max(0, Math.min(PAGES - 1, p)); const el = $("pages"); if (!anim) { el.style.transition = "none"; requestAnimationFrame(() => el.style.transition = ""); } el.style.transform = "translateX(" + (-800 * page) + "px)"; $("pg-l").style.display = page > 0 ? "flex" : "none"; $("pg-r").style.display = page < PAGES - 1 ? "flex" : "none"; $("dots").textContent = [0, 1].map(i => i === page ? "●" : "○").join(""); try { localStorage.setItem("menu-seite", page); } catch (e) { } }
+const PAGES = 3;
+function showPage(p, anim) { page = Math.max(0, Math.min(PAGES - 1, p)); const el = $("pages"); if (!anim) { el.style.transition = "none"; requestAnimationFrame(() => el.style.transition = ""); } el.style.transform = "translateX(" + (-800 * page) + "px)"; $("pg-l").style.display = page > 0 ? "flex" : "none"; $("pg-r").style.display = page < PAGES - 1 ? "flex" : "none"; $("dots").textContent = [0, 1, 2].map(i => i === page ? "●" : "○").join(""); try { localStorage.setItem("menu-seite", page); } catch (e) { } }
 $("pg-l").onclick = () => showPage(page - 1, true); $("pg-r").onclick = () => showPage(page + 1, true);
 let swX = null, swiped = false;
 $("stage").addEventListener("pointerdown", e => { swX = e.clientX; swiped = false; });

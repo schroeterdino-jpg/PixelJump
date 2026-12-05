@@ -17,8 +17,8 @@ jobs:
 
       - name: Pruefung Spiel-Code
         run: |
-          for f in web/*.js; do node --check "$f" || exit 1; done
-          for f in web/*.html; do
+          find web -name '*.js' | while read f; do node --check "$f" || exit 1; done
+          find web -name '*.html' | while read f; do
             python3 -c "import re,sys;s=open(sys.argv[1]).read();open('/tmp/spiel.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" "$f"
             node --check /tmp/spiel.js || { echo "Fehler in $f"; exit 1; }
           done
@@ -43,7 +43,7 @@ jobs:
           cp android/projekt-build.gradle app/build.gradle
           cp android/gradle.properties app/gradle.properties
           cp android/settings.gradle app/settings.gradle
-          cp web/* app/app/src/main/assets/web/
+          cp -r web/* app/app/src/main/assets/web/
 
       - name: Signatur-Schluessel (einmal erzeugen, dann im Projekt aufbewahren)
         run: |
