@@ -200,7 +200,7 @@ const SEG = 200, RUMBLE = 3, ROADW = 2000, LANES = 3, CAM_H = 900, FOV = 100, DR
 const CAM_D = 1 / Math.tan((FOV / 2) * Math.PI / 180), PLAYER_Z = CAM_H * CAM_D * 1.15;
 const MAXSPEED = SEG * 46, ACCEL = MAXSPEED / 3.2, DECEL = MAXSPEED / 6, BRAKE = MAXSPEED * 1.1, OFFROAD_DECEL = MAXSPEED / 1.6, OFFROAD_LIMIT = MAXSPEED / 3;
 const CENTRIFUGAL = .13, KART_W = 330;
-const COL = { light: { road: "#8a8a96", grass: "#6cd04a", rumble: "#ffffff", lane: "#ffffff" }, dark: { road: "#80808c", grass: "#5cc03c", rumble: "#ff4a5a" } };
+const COL = { light: { road: "#62646f", grass: "#63c944", rumble: "#f6f4ee", lane: "#f4f2ea" }, dark: { road: "#5f616c", grass: "#58bb3b", rumble: "#e5394b" } };
 let segs = [], L = 0;
 function lastY() { return segs.length ? segs[segs.length - 1].p2.world.y : 0; }
 function addSeg(curve, y) { const n = segs.length; segs.push({ index: n, p1: { world: { y: lastY(), z: n * SEG }, camera: {}, screen: {} }, p2: { world: { y, z: (n + 1) * SEG }, camera: {}, screen: {} }, curve, sprites: [], cars: [], color: Math.floor(n / RUMBLE) % 2 ? COL.dark : COL.light }); }
@@ -260,7 +260,7 @@ function newRace() {
   racers = []; hitLog = []; traps = []; proj = []; sparks = []; flash = 0; ring = null;
   coinsOn = []; for (let s0 = 140; s0 < segs.length - 20; s0 += 190) { const ox = s0 % 380 ? .45 : -.45; for (let k = 0; k < 4; k++) coinsOn.push({ seg: s0 + k * 3, x: ox, t: 0 }); }
   const order = [0, 1, 2, 3, 4, 5].filter(i => i !== chosen); order.splice(3, 0, chosen);
-  order.forEach((ci, k) => racers.push({ ci, name: ci === chosen ? "Du" : CHARS[ci].name, me: ci === chosen, dist: -(k + 1) * SEG * 3 - PLAYER_Z, x: k % 2 ? .45 : -.45, speed: 0, skill: [.83, .86, .89, .91, .93, .95][k], spin: 0, boost: 0, star: 0, item: null, itemT: 3 + Math.random() * 6, finished: 0, steer: 0, line: (Math.random() - .5) * .8, coins: 0, count: 0, small: 0, big: 0, ufo: 0, ghost: 0, ink: 0, goldT: 0, fireT: 0, hopUp: 0 }));
+  order.forEach((ci, k) => racers.push({ ci, name: ci === chosen ? "Du" : CHARS[ci].name, me: ci === chosen, dist: -(k + 1) * SEG * 3 - PLAYER_Z, x: k % 2 ? .45 : -.45, speed: 0, skill: [.89, .92, .945, .96, .98, 1][k], spin: 0, boost: 0, star: 0, item: null, itemT: 3 + Math.random() * 6, finished: 0, steer: 0, line: (Math.random() - .5) * .8, coins: 0, count: 0, small: 0, big: 0, ufo: 0, ghost: 0, ink: 0, goldT: 0, fireT: 0, hopUp: 0 }));
   P = racers.find(r => r.me); P.hop = 0; P.drAng = 0; P.driftHeld = false; P.drift = 0; P.dcharge = 0; P.dir = 0; P.roll = 0; P.itemRoll = 0; P.rollT = 0;
   boxes = []; for (const s of [220, 700, 1180, 1500]) if (s < segs.length) for (const x of [-.6, -.2, .2, .6]) boxes.push({ seg: s, x, t: 0 });
   raceT = 0; countdown = 3.99; results = null; mode = "race"; msg = ""; msgT = 0;
@@ -388,8 +388,8 @@ function update(dt) {
     if (held("drift") && !P.driftHeld && !P.spin) { P.hop = .28; tone(260, .12, "square", .05, 200); } P.driftHeld = held("drift");
     if (wantDrift && !P.drift) { P.drift = dir; P.dcharge = 0; }
     if (P.drift && (!held("drift") || P.spin)) { if (P.dcharge > .8 && !P.spin) { P.boost = P.dcharge > 1.6 ? 1.3 : .7; sBoost(); say(P.dcharge > 1.6 ? "Super-Turbo! 🔥" : "Turbo! 💨", .9); } P.drift = 0; P.dcharge = 0; }
-    if (P.drift) { const dc0 = P.dcharge; P.dcharge += dt * (dir === P.drift ? 1.2 : .6); if (dc0 < .8 && P.dcharge >= .8) tone(1200, .12, "triangle", .05); if (dc0 < 1.6 && P.dcharge >= 1.6) { tone(1500, .1, "triangle", .05); tone(1900, .15, "triangle", .05, 0, .08); } P.x += P.drift * dx * .35 + dir * dx * .6; }
-    else P.x += dir * dx;
+    if (P.drift) { const dc0 = P.dcharge; P.dcharge += dt * (dir === P.drift ? 1.2 : .6); if (dc0 < .8 && P.dcharge >= .8) tone(1200, .12, "triangle", .05); if (dc0 < 1.6 && P.dcharge >= 1.6) { tone(1500, .1, "triangle", .05); tone(1900, .15, "triangle", .05, 0, .08); } P.x += P.drift * dx * .35 + (P.sv = (P.sv || 0) + (dir - (P.sv || 0)) * (1 - Math.exp(-dt * 12))) * dx * .6; }
+    else P.x += (P.sv = (P.sv || 0) + (dir - (P.sv || 0)) * (1 - Math.exp(-dt * 12))) * dx;
     P.dir = P.drift ? P.drift : dir;
     P.x -= dx * sp * ps.curve * CENTRIFUGAL;
     if (P.ufo > 0) P.x += (0 - P.x) * Math.min(1, dt * 2);
@@ -460,7 +460,7 @@ function moveRacer(r, dt) {
   r.wheelA = ((r.wheelA || 0) + dt * Math.min(1, r.speed / MAXSPEED) * 26) % 300;
   const seg = findSeg(r.dist);
   let max = MAXSPEED * (r.me ? 1 : r.skill);
-  if (!r.me) { const dd = r.dist - P.dist; if (dd > L * .12) max *= .9; else if (dd < -L * .12) max *= 1.08; }
+  if (!r.me) { const dd = r.dist - P.dist; if (dd > L * .18) max *= .94; else if (dd < -L * .05) max *= 1.13; }
   if (r.boost > 0) { r.boost -= dt; max *= 1.4; }
   if (r.star > 0) { r.star -= dt; max *= 1.25; }
   max *= 1 + (r.coins || 0) * .01;
@@ -493,21 +493,31 @@ function moveRacer(r, dt) {
 }
 
 // ---------- Zeichnen: Straße
-function project(p, cx, cy, cz) { p.camera.x = (p.world.x || 0) - cx; p.camera.y = p.world.y - cy; p.camera.z = p.world.z - cz; p.screen.scale = CAM_D / p.camera.z; p.screen.x = Math.round(W / 2 + p.screen.scale * p.camera.x * W / 2); p.screen.y = Math.round(H / 2 - p.screen.scale * p.camera.y * H / 2); p.screen.w = Math.round(p.screen.scale * ROADW * W / 2); }
+function project(p, cx, cy, cz) { p.camera.x = (p.world.x || 0) - cx; p.camera.y = p.world.y - cy; p.camera.z = p.world.z - cz; p.screen.scale = CAM_D / p.camera.z; p.screen.x = W / 2 + p.screen.scale * p.camera.x * W / 2; p.screen.y = H / 2 - p.screen.scale * p.camera.y * H / 2; p.screen.w = p.screen.scale * ROADW * W / 2; }
 function poly(x1, y1, x2, y2, x3, y3, x4, y4, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.lineTo(x4, y4); c.closePath(); c.fill(); }
-function drawSeg(x1, y1, w1, x2, y2, w2, col, fog) {
-  y1 += 1;
-  c.fillStyle = col.grass; c.fillRect(0, y2, W, y1 - y2);
-  const r1 = w1 / 7, r2 = w2 / 7, l1 = w1 / 40, l2 = w2 / 40;
-  poly(x1 - w1 - r1, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 - r2, y2, col.rumble);
-  poly(x1 + w1 + r1, y1, x1 + w1, y1, x2 + w2, y2, x2 + w2 + r2, y2, col.rumble);
-  poly(x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, col.road);
-  const e1 = w1 * .09, e2 = w2 * .09; poly(x1 - w1, y1, x1 - w1 + e1, y1, x2 - w2 + e2, y2, x2 - w2, y2, "rgba(0,0,0,.1)"); poly(x1 + w1, y1, x1 + w1 - e1, y1, x2 + w2 - e2, y2, x2 + w2, y2, "rgba(0,0,0,.1)");
-  const s1 = w1 * .03, s2 = w2 * .03; poly(x1 - w1 + e1, y1, x1 - w1 + e1 + s1, y1, x2 - w2 + e2 + s2, y2, x2 - w2 + e2, y2, "rgba(255,255,255,.85)"); poly(x1 + w1 - e1, y1, x1 + w1 - e1 - s1, y1, x2 + w2 - e2 - s2, y2, x2 + w2 - e2, y2, "rgba(255,255,255,.85)");
-  poly(x1 - w1 - r1 * 1.6, y1, x1 - w1 - r1, y1, x2 - w2 - r2, y2, x2 - w2 - r2 * 1.6, y2, "rgba(0,0,0,.12)"); poly(x1 + w1 + r1 * 1.6, y1, x1 + w1 + r1, y1, x2 + w2 + r2, y2, x2 + w2 + r2 * 1.6, y2, "rgba(0,0,0,.12)");
-  if (col.start) { const n = 10; for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { if ((i + k) % 2) continue; const a = i / n * 2 - 1, b = (i + 1) / n * 2 - 1, t0 = k / 2, t1 = (k + 1) / 2; const xa = (t) => interp(x1, x2, t), wa = (t) => interp(w1, w2, t), ya = (t) => interp(y1, y2, t); poly(xa(t0) + a * wa(t0), ya(t0), xa(t0) + b * wa(t0), ya(t0), xa(t1) + b * wa(t1), ya(t1), xa(t1) + a * wa(t1), ya(t1), "#2a2a34"); } }
-  if (col.lane) { const lw1 = w1 * 2 / LANES, lw2 = w2 * 2 / LANES; let lx1 = x1 - w1 + lw1, lx2 = x2 - w2 + lw2; for (let l = 1; l < LANES; l++, lx1 += lw1, lx2 += lw2) poly(lx1 - l1 / 2, y1, lx1 + l1 / 2, y1, lx2 + l2 / 2, y2, lx2 - l2 / 2, y2, col.lane); }
-  if (fog > 0) { c.fillStyle = "rgba(220,240,255," + fog + ")"; c.fillRect(0, y2, W, y1 - y2 + 1); }
+// fester Zufall je Streckenstück (Körnung, Grasbüschel)
+const rnd1 = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+function band(x1, y1, w1, x2, y2, w2, a, b, col) { poly(x1 + w1 * a, y1, x1 + w1 * b, y1, x2 + w2 * b, y2, x2 + w2 * a, y2, col); }
+function drawSeg(x1, y1, w1, x2, y2, w2, col, fog, idx, n) {
+  const h0 = Math.max(.1, y1 - y2), u1 = Math.min(.6, 1.3 / h0), u2 = Math.min(.6, 1.1 / h0), ex = x1 - x2, ew = w1 - w2;
+  y1 += 1.3;
+  const h = y1 - y2;
+  c.fillStyle = col.grass; c.fillRect(0, y2, W, h + .5);
+  if (n < 40) for (let i = 0; i < 7; i++) { const q = rnd1(idx * 13 + i), side = i % 2 ? 1 : -1, off = side * (1.32 + q * 3.2), t = rnd1(idx * 7 + i * 3), x = interp(x1, x2, t) + off * interp(w1, w2, t), y = interp(y1, y2, t), r = interp(w1, w2, t) * .022; if (x < -r || x > W + r) continue; poly(x - r, y, x - r * .25, y - r * (1.1 + q), x + r * .2, y - r * .3, x + r, y, i % 3 ? "#47a52f" : "#86de5e"); }
+  y2 -= 1.1; x1 += ex * u1; w1 += ew * u1; x2 -= ex * u2; w2 -= ew * u2; // überlappen entlang der Straßenkante: keine Querlinien, keine Stufen
+  // Kiesstreifen und Randsteine mit Kante
+  if (n < 90) for (const d of [-1, 1]) band(x1, y1, w1, x2, y2, w2, d * 1.16, d * 1.27, col === COL.dark ? "#c9ab78" : "#cfb27f");
+  for (const d of [-1, 1]) { band(x1, y1, w1, x2, y2, w2, d, d * 1.16, col.rumble); band(x1, y1, w1, x2, y2, w2, d * 1.115, d * 1.16, col === COL.dark ? "#a52b39" : "#b2b0ab"); }
+  band(x1, y1, w1, x2, y2, w2, -1, 1, col.start ? "#f2f2f2" : col.road);
+  // Wölbung und Reifenspuren (deckende Farben, damit keine Nahtlinien entstehen)
+  if (!col.start && n < 70) { const k = col === COL.dark ? 1 : 0;
+    for (const d of [-1, 1]) { band(x1, y1, w1, x2, y2, w2, d * .8, d, ["#585a65", "#565863"][k]); band(x1, y1, w1, x2, y2, w2, d * .93, d, ["#4d4f5a", "#4b4d58"][k]); }
+    for (const m of [-.52, .52]) for (const d of [-.11, .11]) band(x1, y1, w1, x2, y2, w2, m + d - .045, m + d + .045, ["#575964", "#555761"][k]); }
+  // Asphaltkörnung
+  if (n < 26) for (let k = 0; k < 2; k++) { c.fillStyle = k ? "rgba(255,255,255,.2)" : "rgba(20,20,30,.28)"; c.beginPath(); for (let i = k; i < (n < 12 ? 40 : 22); i += 2) { const t = rnd1(idx * 31 + i), off = rnd1(idx * 17 + i * 5) * 1.9 - .95, ww = interp(w1, w2, t), x = interp(x1, x2, t) + off * ww, y = interp(y1, y2, t), r = Math.max(.7, ww * .0045); if (x > 0 && x < W) c.rect(x, y, r * 1.5, r * .7); } c.fill(); }
+  for (const d of [-1, 1]) band(x1, y1, w1, x2, y2, w2, d * .915, d * .945, "#f4f2ea");
+  if (col.start) { const m = 12; for (let i = 0; i < m; i++) for (let k = 0; k < 2; k++) { if ((i + k) % 2) continue; const a = i / m * 2 - 1, b = (i + 1) / m * 2 - 1, t0 = k / 2, t1 = (k + 1) / 2; poly(interp(x1, x2, t0) + a * interp(w1, w2, t0), interp(y1, y2, t0), interp(x1, x2, t0) + b * interp(w1, w2, t0), interp(y1, y2, t0), interp(x1, x2, t1) + b * interp(w1, w2, t1), interp(y1, y2, t1), interp(x1, x2, t1) + a * interp(w1, w2, t1), interp(y1, y2, t1), "#23232d"); } }
+  if (col.lane) for (let l = 1; l < LANES; l++) { const o = -1 + 2 * l / LANES; band(x1, y1, w1, x2, y2, w2, o - .011, o + .011, col.lane); }
 }
 function sprite(img, ww, scale, x, y, offX, clipY, rot = 0, alpha = 1) {
   const dw = ww * scale * W / 2, dh = dw * img.lh / img.lw, dx = x + dw * offX, dy = y - dh;
@@ -518,7 +528,7 @@ function sprite(img, ww, scale, x, y, offX, clipY, rot = 0, alpha = 1) {
   c.drawImage(img, 0, 0, img.width, img.height - img.height * clipH / dh, dx, dy, dw, dh - clipH); c.restore();
 }
 function kScale(r) { return r.big > 0 ? 1.7 : r.small > 0 ? .55 : 1; }
-function kartImg(r) { const ph = Math.floor(r.wheelA || 0) % 3, s = r.me ? (P.drift ? P.drift : P.dir) : Math.abs(r.steer) > .4 ? Math.sign(r.steer) : 0; return kartSprite(r.ci, s, ph); }
+function kartImg(r) { const ph = Math.floor(r.wheelA || 0) % 3, s = r.me ? Math.round(Math.max(-1.25, Math.min(1.25, CAM.st)) * 8) / 8 : Math.round((r.st2 = (r.st2 || 0) + ((r.steer || 0) - (r.st2 || 0)) * .12) * 4) / 4; return kartSprite(r.ci, s, ph); }
 function drawSmoke(r, x, y, dw) {
   if (dw > 6 && !(r.ghost > 0)) { const sp = Math.min(1, (r.speed || 0) / MAXSPEED); c.save(); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const p = (time * (1.6 + sp * 2) + i / 4 + (d > 0 ? .12 : 0) + (r.ci || 0) * .37) % 1; c.globalAlpha = .5 * (1 - p); c.fillStyle = r.boost > 0 ? "#ffd9a0" : "#c8c8d4"; c.beginPath(); c.arc(x + d * dw * (.15 + p * .12) + Math.sin(p * 6 + i) * dw * .02 - (r.me ? P.dir * p * dw * .1 : 0), y - dw * .1 - p * dw * .08 + p * p * dw * .1, dw * (.035 + p * .09), 0, 7); c.fill(); } c.restore(); }
 }
@@ -527,7 +537,20 @@ function drawRacerFx(r, x, y, dw) {
   if (r.ufo > 0) { c.save(); c.globalAlpha = .55; const q = c.createRadialGradient(x, y - dw * .2, 2, x, y - dw * .2, dw * .8); q.addColorStop(0, "#bff"); q.addColorStop(1, "rgba(80,200,255,0)"); c.fillStyle = q; c.beginPath(); c.ellipse(x, y - dw * .2, dw * .85, dw * .5, 0, 0, 7); c.fill(); c.restore(); }
   if (r.boost > 0 || r.ufo > 0) for (const d of [-1, 1]) { const fx = x + d * dw * .15, fy = y - dw * .08, fl = dw * (.12 + Math.random() * .1); c.fillStyle = "#ffb03a"; c.beginPath(); c.ellipse(fx, fy + fl * .3, dw * .05, fl, 0, 0, 7); c.fill(); c.fillStyle = "#fff6a0"; c.beginPath(); c.ellipse(fx, fy + fl * .2, dw * .025, fl * .5, 0, 0, 7); c.fill(); }
 }
+const CAM = { x: 0, roll: 0, st: 0, v: 0, t: 0 };
+function camStep(dt) {
+  CAM.t = time; if (!P) return;
+  const want = P.dir * (P.drift ? 1.35 : 1), k = 62, d = 11; // Feder: Kart legt sich weich rein und schwingt leicht nach
+  CAM.v += ((want - CAM.st) * k - CAM.v * d) * dt; CAM.st += CAM.v * dt;
+  CAM.x += (P.x - CAM.x) * (1 - Math.exp(-dt * 9)); if (Math.abs(P.x - CAM.x) > .18) CAM.x = P.x - Math.sign(P.x - CAM.x) * .18;
+  const roll = -(findSeg(P.dist).curve * .0042 + CAM.st * .012) * Math.min(1, P.speed / MAXSPEED);
+  CAM.roll += (roll - CAM.roll) * (1 - Math.exp(-dt * 5));
+}
 function render() {
+  c.save(); c.translate(W / 2, H * .75); c.rotate(CAM.roll); c.scale(1.075, 1.075); c.translate(-W / 2, -H * .75);
+  world(); c.restore(); speedLines();
+}
+function world() {
   const base = findSeg(P.dist - PLAYER_Z), camZ = mod(P.dist - PLAYER_Z, L), bp = (camZ % SEG) / SEG;
   const pseg = findSeg(P.dist), pp = (mod(P.dist, L) % SEG) / SEG, py = interp(pseg.p1.world.y, pseg.p2.world.y, pp);
   // Hintergrund
@@ -541,17 +564,18 @@ function render() {
   for (const s of segs) s.cars.length = 0;
   for (const r of racers) if (!r.me) findSeg(r.dist).cars.push(r);
   let maxy = H, x = 0, dx = -(base.curve * bp); const vis = [];
-  const camX = P.x * ROADW, camY = py + CAM_H;
+  const camX = CAM.x * ROADW, camY = py + CAM_H;
   for (let n = 0; n < DRAW; n++) {
     const s = segs[(base.index + n) % segs.length]; s.looped = s.index < base.index; s.clip = maxy; s.n = n;
     const cz = camZ - (s.looped ? L : 0);
     project(s.p1, camX - x, camY, cz); project(s.p2, camX - x - dx, camY, cz);
     x += dx; dx += s.curve;
     if (s.p1.camera.z <= CAM_D || s.p2.screen.y >= s.p1.screen.y || s.p2.screen.y >= maxy) continue;
-    vis.push([s.p1.screen.x, s.p1.screen.y, s.p1.screen.w, s.p2.screen.x, s.p2.screen.y, s.p2.screen.w, s.color, Math.max(0, (n - DRAW * .55) / DRAW * 1.4)]);
+    vis.push([s.p1.screen.x, s.p1.screen.y, s.p1.screen.w, s.p2.screen.x, s.p2.screen.y, s.p2.screen.w, s.color, 0, s.index, n]);
     maxy = s.p2.screen.y;
   }
   for (let i = vis.length - 1; i >= 0; i--) drawSeg(...vis[i]);
+  c.fillStyle = lin(c, 0, maxy - 1, 0, maxy + 52, ["rgba(214,238,255,.85)", "rgba(214,238,255,.32)", "rgba(214,238,255,0)"]); c.fillRect(0, maxy - 1, W, 53);
   const pn = mod(pseg.index - base.index, segs.length);
   for (let n = DRAW - 1; n > 0; n--) {
     const s = segs[(base.index + n) % segs.length];
@@ -579,6 +603,7 @@ function render() {
   if (pn === 0) drawPlayer(pseg, pp);
   for (const q of sfx) { c.globalAlpha = Math.min(1, q.t * 3); c.fillStyle = q.col; if (q.glow) { c.shadowColor = q.col; c.shadowBlur = 8; } if (q.sq) c.fillRect(q.x - q.r / 2, q.y - q.r / 2, q.r, q.r); else { c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); } c.shadowBlur = 0; } c.globalAlpha = 1;
 }
+function speedLines() { const q = (P.speed / MAXSPEED - .72) / .28; if (q <= 0) return; c.save(); c.lineCap = "round"; for (let i = 0; i < 14; i++) { const t = (time * (1.7 + (i % 4) * .25) + i * .137) % 1, side = i % 2 ? 1 : -1, a = .05 + (i % 7) * .09, r = 230 + t * 260, x = 400 + side * Math.cos(a) * r, y = 175 + Math.sin(a - .22) * r * .75; c.strokeStyle = "rgba(255,255,255," + (.34 * Math.min(1, q) * Math.sin(t * Math.PI)) + ")"; c.lineWidth = 1 + t * 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + side * Math.cos(a) * 45 * t, y + Math.sin(a - .22) * 34 * t); c.stroke(); } c.restore(); }
 function arch(s) {
   const sc = s.p1.screen.scale, x = s.p1.screen.x, y = s.p1.screen.y, w = s.p1.screen.w * 1.25, h = sc * 1500 * H / 2, pw = Math.max(3, w * .07);
   if (y - h > s.clip) return;
@@ -590,8 +615,8 @@ function arch(s) {
   c.restore();
 }
 function drawPlayer(pseg, pp) {
-  const sc = CAM_D / PLAYER_Z, dw = KART_W * sc * W / 2, bounce = (Math.abs(P.x) > 1.05 ? Math.random() * 3 : 0) + Math.sin(time * 30) * P.speed / MAXSPEED * .8;
-  const x = W / 2, y = H / 2 + sc * CAM_H * H / 2 - bounce;
+  const sc = CAM_D / PLAYER_Z, dw = KART_W * sc * W / 2, bounce = (Math.abs(P.x) > 1.05 ? Math.random() * 3 : 0) + (Math.sin(time * 23) * .55 + Math.sin(time * 37) * .35) * P.speed / MAXSPEED;
+  const x = W / 2 + (P.x - CAM.x) * ROADW * sc * W / 2, y = H / 2 + sc * CAM_H * H / 2 - bounce;
   drawRacerFx(P, x, y, dw);
   // Drift-Funken
   if (P.drift) { const col = P.dcharge > 1.6 ? "#ff9a2a" : P.dcharge > .8 ? "#3ab8ff" : "#ffffff";
@@ -600,7 +625,8 @@ function drawPlayer(pseg, pp) {
   if (P.boost > 0) { c.save(); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 2; for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2, r0 = 120 + Math.random() * 60, r1 = r0 + 60 + Math.random() * 60; c.beginPath(); c.moveTo(400 + Math.cos(a) * r0, 190 + Math.sin(a) * r0 * .6); c.lineTo(400 + Math.cos(a) * r1, 190 + Math.sin(a) * r1 * .6); c.stroke(); } c.restore(); }
   if (Math.abs(P.x) > 1.05 && P.speed > 100) { c.fillStyle = "rgba(120,90,40,.5)"; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x + (Math.random() - .5) * dw, y - Math.random() * 14, 3 + Math.random() * 4, 0, 7); c.fill(); } }
   const hop = P.hop > 0 ? Math.sin(P.hop / .28 * Math.PI) * 14 : 0;
-  c.save(); c.translate(x, y); c.rotate(P.drAng * .5); c.translate(-x, -y);
+  c.save(); c.translate(x, y); c.rotate(P.drAng * .5 + CAM.st * .045 - CAM.roll * .6); c.scale(1 + Math.abs(CAM.v) * .006, 1 - Math.abs(CAM.v) * .006); c.translate(-x, -y);
+  c.fillStyle = "rgba(0,0,0,.26)"; c.beginPath(); c.ellipse(x + P.drAng * 30, y - 2, dw * .52, dw * .07, 0, 0, 7); c.fill();
   const ks = kScale(P); sprite(kartImg(P), KART_W * ks, sc, x + P.drAng * 30, y - hop - (P.hopUp > 0 ? Math.sin(P.hopUp / .9 * Math.PI) * 50 : 0) - (P.ufo > 0 ? 18 + Math.sin(time * 6) * 4 : 0), -.5, 0, P.spin > 0 ? P.spin * 12 : 0, P.ghost > 0 ? .45 : 1); c.restore(); drawSmoke(P, x, y - hop, dw);
   if (P.boost > 0 || P.star > 0) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) sfx.push({ x: x + d * dw * .22 + (Math.random() - .5) * 8, y: y - dw * .12, vx: d * 20 + (Math.random() - .5) * 40, vy: 40 + Math.random() * 60, t: .25, r: 6 + Math.random() * 7, col: P.star > 0 ? ["#ffe066", "#ff5a9a", "#4aa8ff"][i] : ["#ffe066", "#ff9a2a", "#ff4a2a"][i], glow: true });
   if (P.boostFx > 0) { const a = P.boostFx; c.save(); c.globalAlpha = a; c.fillStyle = "rgba(255,200,80,.18)"; c.fillRect(0, 0, W, H); c.restore(); }
@@ -731,11 +757,11 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (mode === "select") { time += dt; drawSelect(); }
-  else { if (mode === "race") { update(dt); } if (shake > 0) { shake -= dt; c.save(); c.translate((Math.random() - .5) * shake * 24, (Math.random() - .5) * shake * 16); render(); c.restore(); } else render(); if (mode === "race") hud(); else { time += dt; drawResults(); } }
+  else { if (mode === "race") { update(dt); if (!paused) camStep(dt); } if (shake > 0) { shake -= dt; c.save(); c.translate((Math.random() - .5) * shake * 24, (Math.random() - .5) * shake * 16); render(); c.restore(); } else render(); if (mode === "race") hud(); else { time += dt; drawResults(); } }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__k = { give: k => giveItem(P, k), get proj() { return proj; }, get sparks() { return sparks; }, get traps() { return traps; }, newRace, get P() { return P; }, get racers() { return racers; }, set chosen(v) { chosen = v; }, get mode() { return mode; }, get countdown() { return countdown; }, keys, useItem, showResults, L: () => L };
+window.__k = { CAM, update, give: k => giveItem(P, k), get proj() { return proj; }, get sparks() { return sparks; }, get traps() { return traps; }, newRace, get P() { return P; }, get racers() { return racers; }, set chosen(v) { chosen = v; }, get mode() { return mode; }, get countdown() { return countdown; }, keys, useItem, showResults, L: () => L };
 </script>
 </body>
 </html>
